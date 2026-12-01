@@ -1,0 +1,9 @@
+<?php $statusColors = ['ativa' => 'success', 'suspensa' => 'warning', 'cancelada' => 'danger', 'expirada' => 'secondary']; $statusOptions = ['ativa' => 'Ativa', 'suspensa' => 'Suspensa', 'cancelada' => 'Cancelada']; ?>
+<div class="d-flex justify-content-between align-items-center mb-4"><div><h1 class="h3 fw-bold mb-1"><?= e($title) ?></h1><p class="text-muted small mb-0">Assinaturas e recorrência dos alunos.</p></div></div>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Aluno</th><th>Plano</th><th>Status</th><th>Início</th><th>Próxima cobrança</th><th>Renovação</th><th class="text-end">Ações</th></tr></thead><tbody>
+<?php foreach ($assinaturas as $s): $status = (string) ($s['status'] ?? ''); ?>
+<tr><td><strong><?= e($s['aluno'] ?? '-') ?></strong></td><td class="small"><?= e($s['plano'] ?? '-') ?></td><td><span class="badge bg-<?= e($statusColors[$status] ?? 'secondary') ?>"><?= e($status ?: '-') ?></span></td><td class="small"><?= e(brDate($s['data_inicio'] ?? null)) ?></td><td class="small"><?= e(brDate($s['proxima_cobranca'] ?? null)) ?></td><td class="small"><?= !empty($s['renovacao_automatica']) ? 'Automática' : 'Manual' ?></td>
+<td class="text-end"><form class="d-inline-flex gap-1" method="post" action="<?= e(url('admin/assinaturas/' . $s['id'] . '/status')) ?>"><?= csrf_field() ?><select class="form-select form-select-sm w-auto" name="status"><?php foreach ($statusOptions as $value => $label): ?><option value="<?= e($value) ?>" <?= $status === $value ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select><button class="btn btn-sm btn-outline-primary" title="Alterar status"><i class="bi bi-check2"></i></button></form></td></tr>
+<?php endforeach; ?>
+<?php if (!$assinaturas): ?><tr><td colspan="7" class="text-center text-muted py-4">Nenhuma assinatura encontrada.</td></tr><?php endif; ?>
+</tbody></table></div></div>

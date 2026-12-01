@@ -1,0 +1,8 @@
+<?php $statusColors = ['carrinho' => 'secondary', 'pendente' => 'warning', 'pago' => 'success', 'cancelado' => 'danger', 'reembolsado' => 'dark']; ?>
+<div class="d-flex justify-content-between align-items-center mb-4"><div><h1 class="h3 fw-bold mb-1"><?= e($title) ?></h1><p class="text-muted small mb-0">Pedidos realizados na plataforma.</p></div></div>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Código</th><th>Aluno</th><th>Status</th><th>Pagamento</th><th>Total</th><th>Gateway</th><th>Criado em</th><th class="text-end">Ações</th></tr></thead><tbody>
+<?php foreach ($pedidos as $pedido): $status = (string) ($pedido['status'] ?? ''); $paymentStatus = (string) ($pedido['pagamento_status'] ?? ''); ?>
+<tr><td><strong><?= e($pedido['codigo'] ?? '-') ?></strong></td><td class="small"><?= e($pedido['aluno'] ?? '-') ?></td><td><span class="badge bg-<?= e($statusColors[$status] ?? 'secondary') ?>"><?= e($status ?: '-') ?></span></td><td><span class="badge bg-<?= e($statusColors[$paymentStatus] ?? 'secondary') ?>"><?= e($paymentStatus ?: '-') ?></span></td><td class="small fw-semibold"><?= e(money((float) ($pedido['total'] ?? 0))) ?></td><td class="small"><?= e($pedido['gateway'] ?? '-') ?></td><td class="small"><?= e(brDate($pedido['created_at'] ?? null, true)) ?></td><td class="text-end"><a class="btn btn-sm btn-outline-primary" href="<?= e(url('pedido/' . $pedido['id'])) ?>"><i class="bi bi-eye"></i> Ver</a></td></tr>
+<?php endforeach; ?>
+<?php if (!$pedidos): ?><tr><td colspan="8" class="text-center text-muted py-4">Nenhum pedido encontrado.</td></tr><?php endif; ?>
+</tbody></table></div></div>

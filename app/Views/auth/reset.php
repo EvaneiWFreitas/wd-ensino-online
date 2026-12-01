@@ -1,0 +1,2 @@
+<h3 class="fw-bold mb-1">Definir nova senha</h3><p class="text-muted small mb-4">Escolha uma senha com ao menos 8 caracteres.</p>
+<form method="post" action="<?= e(url('redefinir-senha')) ?>"><?= csrf_field() ?><input type="hidden" name="token" value="<?= e($token) ?>"><div class="mb-3"><label class="form-label">Nova senha</label><input class="form-control" type="password" name="senha" minlength="8" required></div><button class="btn btn-primary w-100">Salvar senha</button></form>

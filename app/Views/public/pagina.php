@@ -1,0 +1,1 @@
+<div class="container py-5"><div class="mx-auto" style="max-width:820px"><h1 class="section-title"><?= e($pagina['titulo']) ?></h1><div class="text-muted"><?= nl2br(e($pagina['conteudo'])) ?></div></div></div>

@@ -1,0 +1,8 @@
+<div class="d-flex justify-content-between align-items-center mb-4"><div><h1 class="h3 fw-bold mb-1"><?= e($title) ?></h1><p class="text-muted small mb-0">Comissões dos professores por venda de cursos.</p></div></div>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Professor</th><th>Curso</th><th>Pedido</th><th>Valor</th><th>Percentual</th><th>Status</th><th>Criado em</th><th>Pago em</th><th class="text-end">Ações</th></tr></thead><tbody>
+<?php foreach ($comissoes as $co): $status = (string) ($co['status'] ?? ''); ?>
+<tr><td><strong><?= e($co['professor'] ?? '-') ?></strong></td><td class="small"><?= e($co['curso'] ?? '-') ?></td><td class="small">#<?= (int) ($co['pedido_id'] ?? 0) ?></td><td class="small fw-semibold"><?= e(money((float) ($co['valor'] ?? 0))) ?></td><td class="small"><?= e(number_format((float) ($co['percentual'] ?? 0), 2, ',', '.')) ?>%</td><td><span class="badge bg-<?= $status === 'pago' ? 'success' : 'warning' ?>"><?= e($status ?: '-') ?></span></td><td class="small"><?= e(brDate($co['created_at'] ?? null, true)) ?></td><td class="small"><?= e(brDate($co['pago_em'] ?? null, true)) ?></td>
+<td class="text-end"><?php if ($status === 'pendente'): ?><form class="d-inline" method="post" action="<?= e(url('admin/comissoes/' . $co['id'] . '/pagar')) ?>"><?= csrf_field() ?><button class="btn btn-sm btn-outline-success"><i class="bi bi-cash-coin"></i> Pagar</button></form><?php else: ?><span class="text-muted small">—</span><?php endif; ?></td></tr>
+<?php endforeach; ?>
+<?php if (!$comissoes): ?><tr><td colspan="9" class="text-center text-muted py-4">Nenhuma comissão encontrada.</td></tr><?php endif; ?>
+</tbody></table></div></div>

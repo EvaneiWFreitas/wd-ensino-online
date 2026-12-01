@@ -1,0 +1,6 @@
+# Nunca executar arquivos enviados
+Options -Indexes -ExecCGI
+AddType text/plain .php .phtml .phar .php5 .phtml5 .exe .sh
+<FilesMatch "\.(php|phtml|phar|php5|exe|sh|bat|cmd)$">
+    Require all denied
+</FilesMatch>

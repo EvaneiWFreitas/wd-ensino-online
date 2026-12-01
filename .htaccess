@@ -1,0 +1,18 @@
+# W&D ERP - document root na raiz do projeto
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    RewriteRule ^(app|config|database|routes|storage|resources|tests|vendor)(/|$) - [F,L,NC]
+    RewriteRule ^\.env$ - [F,L,NC]
+    RewriteRule ^composer\.(json|lock)$ - [F,L,NC]
+    RewriteRule ^install\.php$ - [L]
+    RewriteRule ^public/.*\.php$ - [F,L,NC]
+    RewriteRule ^assets/(.*)$ public/assets/$1 [L,QSA]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ public/index.php [L,QSA]
+</IfModule>
