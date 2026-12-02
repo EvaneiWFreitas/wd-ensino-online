@@ -16,6 +16,7 @@ final class PublicController extends Controller
         $data = [
             'title' => (string) setting('instituicao_nome', 'W&D Ensino Online'),
             'banners' => $db->query('SELECT * FROM banners WHERE ativo = 1 ORDER BY ordem, id')->fetchAll(),
+            'fundosHero' => $db->query('SELECT * FROM fundos_hero WHERE ativo = 1 ORDER BY ordem, id')->fetchAll(),
             'destaques' => $courses->featured('destaque', 8),
             'maisVendidos' => $courses->featured('mais_vendido', 8),
             'gratuitos' => $db->query("SELECT c.*, cat.nome AS categoria_nome FROM cursos c LEFT JOIN categorias cat ON cat.id = c.categoria_id WHERE c.status = 'publicado' AND c.gratuito = 1 ORDER BY c.id DESC LIMIT 8")->fetchAll(),
@@ -46,18 +47,35 @@ final class PublicController extends Controller
         $course = (new CourseModel())->detail((string) $params['slug']);
         if (!$course || $course['status'] !== 'publicado') {
             http_response_code(404);
-            $this->view('errors/404', ['title' => 'Curso não encontrado'], 'public');
+            $this->view('errors/404', ['title' => 'Curso não encontrado'], 'none');
             return;
         }
         db()->prepare('UPDATE cursos SET visitas = visitas + 1 WHERE id = ?')->execute([$course['id']]);
         $modules = (new CourseModel())->structure((int) $course['id']);
-        $reviews = db()->prepare('SELECT ac.*, u.nome FROM avaliacoes_cursos ac JOIN usuarios u ON u.id = ac.usuario_id WHERE ac.curso_id = ? ORDER BY ac.id DESC LIMIT 20');
+        $reviews = db()->prepare('SELECT ac.*, u.nome FROM avaliacoes_cursos ac JOIN alunos a ON a.id = ac.aluno_id JOIN usuarios u ON u.id = a.usuario_id WHERE ac.curso_id = ? ORDER BY ac.id DESC LIMIT 20');
         $reviews->execute([$course['id']]);
+        $matriculado = false;
+        $primeiraAulaId = null;
+        if (isAuthenticated() && hasRole('aluno')) {
+            $enrollmentModel = new \App\Models\EnrollmentModel();
+            $studentId = $enrollmentModel->studentIdByUser(userId());
+            if ($studentId) {
+                $matriculado = (bool) $enrollmentModel->active($studentId, (int) $course['id']);
+            }
+        }
+        foreach ($modules as $mod) {
+            if (!empty($mod['aulas'][0]['id'])) {
+                $primeiraAulaId = (int) $mod['aulas'][0]['id'];
+                break;
+            }
+        }
         $this->view('public/curso', [
             'title' => $course['nome'],
             'curso' => $course,
             'modulos' => $modules,
             'avaliacoes' => $reviews->fetchAll(),
+            'matriculado' => $matriculado,
+            'primeiraAulaId' => $primeiraAulaId,
         ], 'public');
     }
 
@@ -68,7 +86,7 @@ final class PublicController extends Controller
         $category = $stmt->fetch();
         if (!$category) {
             http_response_code(404);
-            $this->view('errors/404', ['title' => 'Categoria não encontrada'], 'public');
+            $this->view('errors/404', ['title' => 'Categoria não encontrada'], 'none');
             return;
         }
         $stmt = db()->prepare("SELECT c.*, cat.nome AS categoria_nome FROM cursos c JOIN categorias cat ON cat.id = c.categoria_id WHERE cat.id = ? AND c.status = 'publicado' ORDER BY c.id DESC");
@@ -83,7 +101,7 @@ final class PublicController extends Controller
         $page = $stmt->fetch();
         if (!$page) {
             http_response_code(404);
-            $this->view('errors/404', ['title' => 'Página não encontrada'], 'public');
+            $this->view('errors/404', ['title' => 'Página não encontrada'], 'none');
             return;
         }
         $this->view('public/pagina', ['title' => $page['titulo'], 'pagina' => $page], 'public');

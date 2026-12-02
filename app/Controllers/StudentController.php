@@ -100,6 +100,8 @@ final class StudentController extends Controller
         $notes->execute([$this->studentId, $lesson['id']]);
         $materials = $db->prepare('SELECT * FROM materiais WHERE aula_id = ? ORDER BY id');
         $materials->execute([$lesson['id']]);
+        $comments = $db->prepare("SELECT cm.*, u.nome AS usuario_nome FROM comentarios cm JOIN usuarios u ON u.id = cm.usuario_id WHERE cm.aula_id = ? AND cm.status = 'aprovado' ORDER BY cm.id DESC LIMIT 50");
+        $comments->execute([$lesson['id']]);
         $structure = (new CourseModel())->structure($courseId);
 
         $db->prepare('INSERT INTO progresso_aulas (aluno_id, matricula_id, aula_id, ultima_visualizacao, created_at) VALUES (?, ?, ?, NOW(), NOW()) ON DUPLICATE KEY UPDATE ultima_visualizacao = NOW(), matricula_id = VALUES(matricula_id)')
@@ -108,6 +110,7 @@ final class StudentController extends Controller
         $this->view('student/lesson', [
             'title' => $lesson['titulo'], 'aula' => $lesson, 'progresso' => $progress,
             'anotacoes' => $notes->fetchAll(), 'materiais' => $materials->fetchAll(),
+            'comentarios' => $comments->fetchAll(),
             'modulos' => $structure, 'temAcesso' => (bool) $enrollment,
         ], 'dashboard');
     }
@@ -171,7 +174,7 @@ final class StudentController extends Controller
             flash('danger', 'Escreva algo na anotação.');
             redirect($_SERVER['HTTP_REFERER'] ?? 'aluno/cursos');
         }
-        (new \App\Models\Model())->create([
+        \App\Models\Model::on('anotacoes')->create([
             'aluno_id' => $this->studentId,
             'aula_id' => (int) input('aula_id'),
             'titulo' => trim((string) input('titulo')) ?: null,
@@ -297,9 +300,12 @@ final class StudentController extends Controller
         $stmt = db()->prepare('UPDATE usuarios SET nome = ?, email = ?, telefone = ? WHERE id = ?');
         $stmt->execute([$nome, $email, trim((string) input('telefone')) ?: null, userId()]);
         if (!empty($_FILES['foto']['tmp_name'])) {
+            $oldPhoto = (string) (auth()['foto'] ?? '');
             $path = uploadFile($_FILES['foto'], UPLOAD_PATH . '/avatars', ['jpg', 'jpeg', 'png', 'webp'], 3 * 1024 * 1024);
             if ($path) {
                 db()->prepare('UPDATE usuarios SET foto = ? WHERE id = ?')->execute([$path, userId()]);
+                deleteUpload($oldPhoto);
+                $_SESSION['user']['foto'] = $path;
             }
         }
         db()->prepare('UPDATE alunos SET cpf = ?, data_nascimento = ?, endereco = ?, cidade = ?, estado = ?, cep = ? WHERE usuario_id = ?')->execute([
@@ -312,6 +318,7 @@ final class StudentController extends Controller
             userId(),
         ]);
         $_SESSION['user']['nome'] = $nome;
+        $_SESSION['user']['email'] = $email;
         flash('success', 'Perfil atualizado.');
         redirect('aluno/perfil');
     }

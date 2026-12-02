@@ -31,7 +31,7 @@ $cards = [
     <div class="card p-4"><h5 class="fw-bold">Meus cursos</h5><hr>
     <?php foreach ($matriculas as $matricula): $total = max(1, (int) $matricula['total_aulas']); $done = min($total, (int) $matricula['aulas_concluidas']); $pct = (int) round($done / $total * 100); ?>
       <div class="mb-3">
-        <div class="d-flex justify-content-between"><a class="small fw-semibold text-decoration-none" href="<?= e(url('curso/' . $matricula['slug'])) ?>"><?= e($matricula['curso_nome']) ?></a><small class="text-muted"><?= (int) $done ?>/<?= (int) $total ?> aulas</small></div>
+        <div class="d-flex justify-content-between"><a class="small fw-semibold text-decoration-none" href="<?= e(url(!empty($matricula['proxima_aula_id']) ? 'aluno/aula/' . (int) $matricula['proxima_aula_id'] : 'curso/' . $matricula['slug'])) ?>"><?= e($matricula['curso_nome']) ?></a><small class="text-muted"><?= (int) $done ?>/<?= (int) $total ?> aulas</small></div>
         <div class="progress mt-1" style="height:6px"><div class="progress-bar bg-<?= e($statusClass[$matricula['status']] ?? 'secondary') ?>" style="width:<?= $pct ?>%"></div></div>
         <small class="text-muted"><span class="badge bg-<?= e($statusClass[$matricula['status']] ?? 'secondary') ?>"><?= e(ucfirst((string) $matricula['status'])) ?></span> <?= $pct ?>% concluído</small>
       </div>

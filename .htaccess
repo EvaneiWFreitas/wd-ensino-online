@@ -11,6 +11,7 @@ DirectoryIndex index.php
     RewriteRule ^install\.php$ - [L]
     RewriteRule ^public/.*\.php$ - [F,L,NC]
     RewriteRule ^assets/(.*)$ public/assets/$1 [L,QSA]
+    RewriteRule ^uploads/(.*)$ public/uploads/$1 [L,QSA]
 
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d

@@ -16,9 +16,20 @@ class Model
     protected array $fillable = [];
     protected PDO $db;
 
-    public function __construct(?PDO $db = null)
+    public function __construct(?PDO $db = null, ?string $table = null)
     {
         $this->db = $db ?? db();
+        if ($table !== null) {
+            if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $table)) {
+                throw new \InvalidArgumentException('Nome de tabela inválido.');
+            }
+            $this->table = $table;
+        }
+    }
+
+    public static function on(string $table): self
+    {
+        return new self(null, $table);
     }
 
     public function table(): string
@@ -130,11 +141,11 @@ class Model
     {
         $allowed = $this->fillable;
         if ($allowed === []) {
-            return array_filter($data, static fn($v) => $v !== null && $v !== '');
+            return $data;
         }
         $result = [];
         foreach ($data as $key => $value) {
-            if (in_array($key, $allowed, true) && $value !== null) {
+            if (in_array($key, $allowed, true)) {
                 $result[$key] = $value;
             }
         }

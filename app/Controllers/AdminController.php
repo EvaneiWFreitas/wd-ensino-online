@@ -61,6 +61,14 @@ final class AdminController extends Controller
                 'columns' => ['id', 'titulo', 'ordem', 'ativo'], 'uploads' => ['imagem' => '/uploads/covers'],
                 'search' => ['titulo'],
             ],
+            'fundos' => [
+                'table' => 'fundos_hero', 'label' => 'Imagens de fundo', 'icon' => 'images',
+                'fields' => ['titulo', 'imagem', 'ordem', 'ativo'],
+                'types' => ['imagem' => 'file', 'ordem' => 'number', 'ativo' => 'checkbox'],
+                'columns' => ['id', 'imagem', 'titulo', 'ordem', 'ativo'],
+                'uploads' => ['imagem' => '/uploads/backgrounds'],
+                'search' => ['titulo'],
+            ],
             'depoimentos' => [
                 'table' => 'depoimentos', 'label' => 'Depoimentos', 'icon' => 'chat-quote',
                 'fields' => ['nome', 'cargo', 'mensagem', 'foto', 'nota', 'ordem', 'ativo'],
@@ -220,12 +228,13 @@ final class AdminController extends Controller
                 redirect('admin/usuarios/criar');
             }
         }
-        $model = new Model();
         try {
-            $id = $model->raw('SELECT id FROM ' . $config['table'] . ' LIMIT 0')[0] ?? null;
             $stmt = $this->insertStatement($config['table'], $data);
             $stmt->execute(array_values($data));
             $id = (int) db()->lastInsertId();
+            if ($key === 'usuarios' && !empty($data['perfil_id'])) {
+                $this->syncUserRoleRecord($id, (int) $data['perfil_id']);
+            }
             logActivity('Cadastro criado', $config['label'], ['id' => $id]);
             flash('success', 'Registro criado com sucesso.');
         } catch (\Throwable $e) {
@@ -247,19 +256,29 @@ final class AdminController extends Controller
             abort(404);
         }
         $data = $this->collect($config, $existing);
-        if ($key === 'usuarios' && !empty($data['senha'])) {
-            $data['senha_hash'] = password_hash((string) $data['senha'], PASSWORD_BCRYPT);
+        if ($key === 'usuarios') {
+            if (!empty($data['senha'])) {
+                $data['senha_hash'] = password_hash((string) $data['senha'], PASSWORD_BCRYPT);
+            }
+            if (!empty($data['email'])) {
+                $data['email'] = mb_strtolower((string) $data['email']);
+            }
         }
         unset($data['senha']);
         try {
-            $sets = [];
-            foreach (array_keys($data) as $column) {
-                $sets[] = "{$column} = ?";
+            if ($data !== []) {
+                $sets = [];
+                foreach (array_keys($data) as $column) {
+                    $sets[] = "{$column} = ?";
+                }
+                $sql = 'UPDATE ' . $config['table'] . ' SET ' . implode(', ', $sets) . ' WHERE id = ?';
+                $paramsSql = array_values($data);
+                $paramsSql[] = $params['id'];
+                db()->prepare($sql)->execute($paramsSql);
             }
-            $sql = 'UPDATE ' . $config['table'] . ' SET ' . implode(', ', $sets) . ' WHERE id = ?';
-            $paramsSql = array_values($data);
-            $paramsSql[] = $params['id'];
-            db()->prepare($sql)->execute($paramsSql);
+            if ($key === 'usuarios' && !empty($data['perfil_id'])) {
+                $this->syncUserRoleRecord((int) $params['id'], (int) $data['perfil_id']);
+            }
             logActivity('Registro atualizado', $config['label'], ['id' => $params['id']]);
             flash('success', 'Registro atualizado.');
         } catch (\Throwable $e) {
@@ -283,6 +302,266 @@ final class AdminController extends Controller
             flash('danger', 'Não foi possível excluir: ' . $e->getMessage());
         }
         redirect('admin/' . $key);
+    }
+
+    public function teachers(): void
+    {
+        $search = trim((string) input('q', ''));
+        $where = '';
+        $params = [];
+        if ($search !== '') {
+            $where = 'WHERE u.nome LIKE ? OR u.email LIKE ? OR p.especialidades LIKE ? OR p.formacao LIKE ?';
+            $params = array_fill(0, 4, '%' . $search . '%');
+        }
+        $count = db()->prepare("SELECT COUNT(*) FROM professores p JOIN usuarios u ON u.id = p.usuario_id {$where}");
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+        $page = max(1, (int) input('page', 1));
+        $info = paginateInfo($total, $page, 15);
+        $stmt = db()->prepare("SELECT p.*, u.nome, u.email, u.foto, u.telefone, u.cpf_cnpj, u.ativo AS usuario_ativo,
+            (SELECT COUNT(*) FROM cursos c WHERE c.professor_id = p.id) AS total_cursos,
+            (SELECT COUNT(*) FROM comissoes co WHERE co.professor_id = p.id) AS total_comissoes
+            FROM professores p JOIN usuarios u ON u.id = p.usuario_id {$where}
+            ORDER BY u.nome LIMIT {$info['perPage']} OFFSET {$info['offset']}");
+        $stmt->execute($params);
+        $this->view('admin/teachers', [
+            'title' => 'Professores responsáveis',
+            'rows' => $stmt->fetchAll(),
+            'info' => $info,
+            'search' => $search,
+        ], 'dashboard');
+    }
+
+    public function teacherCreate(): void
+    {
+        $this->view('admin/teacher-form', [
+            'title' => 'Novo professor responsável',
+            'teacher' => null,
+        ], 'dashboard');
+    }
+
+    public function teacherEdit(array $params): void
+    {
+        $teacher = $this->findTeacher((int) $params['id']);
+        if (!$teacher) {
+            abort(404);
+        }
+        $this->view('admin/teacher-form', [
+            'title' => 'Editar professor responsável',
+            'teacher' => $teacher,
+        ], 'dashboard');
+    }
+
+    public function teacherStore(): void
+    {
+        $data = $this->teacherInput();
+        $errors = $this->validateTeacher($data);
+        if ($errors !== []) {
+            setOld($data);
+            flash('danger', implode(' ', $errors));
+            redirect('admin/professores/criar');
+        }
+
+        $photo = null;
+        if (!empty($_FILES['foto']['tmp_name'])) {
+            $photo = uploadFile($_FILES['foto'], UPLOAD_PATH . '/avatars', ['jpg', 'jpeg', 'png', 'webp'], 3 * 1024 * 1024);
+            if ($photo === null) {
+                setOld($data);
+                flash('danger', 'Não foi possível enviar a foto. Use JPG, PNG ou WEBP de até 3 MB.');
+                redirect('admin/professores/criar');
+            }
+        }
+
+        $profileId = (int) db()->query("SELECT id FROM perfis WHERE slug = 'professor' LIMIT 1")->fetchColumn();
+        if ($profileId === 0) {
+            flash('danger', 'O perfil de professor não está configurado.');
+            redirect('admin/professores/criar');
+        }
+
+        try {
+            db()->beginTransaction();
+            $stmt = db()->prepare('INSERT INTO usuarios (perfil_id, nome, email, senha_hash, foto, telefone, cpf_cnpj, ativo, consentimento_lgpd, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, NOW())');
+            $stmt->execute([
+                $profileId, $data['nome'], $data['email'], password_hash($data['senha'], PASSWORD_BCRYPT),
+                $photo, $data['telefone'], $data['cpf_cnpj'], $data['usuario_ativo'],
+            ]);
+            $userId = (int) db()->lastInsertId();
+            $professor = db()->prepare('INSERT INTO professores (usuario_id, biografia, formacao, especialidades, taxa_comissao, ativo, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())');
+            $professor->execute([
+                $userId, $data['biografia'], $data['formacao'], $data['especialidades'],
+                $data['taxa_comissao'], $data['professor_ativo'],
+            ]);
+            db()->commit();
+            logActivity('Professor responsável criado', 'professores', ['usuario_id' => $userId, 'nome' => $data['nome']]);
+            flash('success', 'Professor responsável cadastrado com sucesso.');
+        } catch (\Throwable $e) {
+            if (db()->inTransaction()) {
+                db()->rollBack();
+            }
+            if ($photo !== null) {
+                deleteUpload($photo);
+            }
+            flash('danger', 'Erro ao cadastrar professor: ' . $e->getMessage());
+            redirect('admin/professores/criar');
+        }
+        redirect('admin/professores');
+    }
+
+    public function teacherUpdate(array $params): void
+    {
+        $teacher = $this->findTeacher((int) $params['id']);
+        if (!$teacher) {
+            abort(404);
+        }
+        $data = $this->teacherInput();
+        $errors = $this->validateTeacher($data, (int) $teacher['usuario_id']);
+        if ($errors !== []) {
+            setOld($data);
+            flash('danger', implode(' ', $errors));
+            redirect('admin/professores/' . $params['id'] . '/editar');
+        }
+
+        $newPhoto = null;
+        if (!empty($_FILES['foto']['tmp_name'])) {
+            $newPhoto = uploadFile($_FILES['foto'], UPLOAD_PATH . '/avatars', ['jpg', 'jpeg', 'png', 'webp'], 3 * 1024 * 1024);
+            if ($newPhoto === null) {
+                setOld($data);
+                flash('danger', 'Não foi possível enviar a foto. Use JPG, PNG ou WEBP de até 3 MB.');
+                redirect('admin/professores/' . $params['id'] . '/editar');
+            }
+        } elseif ($data['remover_foto']) {
+            $newPhoto = '';
+        }
+
+        try {
+            db()->beginTransaction();
+            $userData = [
+                'nome' => $data['nome'],
+                'email' => $data['email'],
+                'telefone' => $data['telefone'],
+                'cpf_cnpj' => $data['cpf_cnpj'],
+                'ativo' => $data['usuario_ativo'],
+            ];
+            if ($data['senha'] !== '') {
+                $userData['senha_hash'] = password_hash($data['senha'], PASSWORD_BCRYPT);
+            }
+            if ($newPhoto !== null) {
+                $userData['foto'] = $newPhoto;
+            }
+            $sets = implode(', ', array_map(static fn($column) => "{$column} = ?", array_keys($userData)));
+            $userParams = array_values($userData);
+            $userParams[] = $teacher['usuario_id'];
+            db()->prepare("UPDATE usuarios SET {$sets} WHERE id = ?")->execute($userParams);
+
+            $professor = db()->prepare('UPDATE professores SET biografia = ?, formacao = ?, especialidades = ?, taxa_comissao = ?, ativo = ? WHERE id = ?');
+            $professor->execute([
+                $data['biografia'], $data['formacao'], $data['especialidades'],
+                $data['taxa_comissao'], $data['professor_ativo'], $params['id'],
+            ]);
+            db()->commit();
+
+            if ($newPhoto !== null && (string) $teacher['foto'] !== $newPhoto) {
+                deleteUpload((string) $teacher['foto']);
+            }
+            logActivity('Professor responsável atualizado', 'professores', ['id' => $params['id'], 'nome' => $data['nome']]);
+            flash('success', 'Professor responsável atualizado.');
+        } catch (\Throwable $e) {
+            if (db()->inTransaction()) {
+                db()->rollBack();
+            }
+            if ($newPhoto) {
+                deleteUpload($newPhoto);
+            }
+            flash('danger', 'Erro ao atualizar professor: ' . $e->getMessage());
+            redirect('admin/professores/' . $params['id'] . '/editar');
+        }
+        redirect('admin/professores');
+    }
+
+    public function teacherDelete(array $params): void
+    {
+        $teacher = $this->findTeacher((int) $params['id']);
+        if (!$teacher) {
+            abort(404);
+        }
+        $commissions = db()->prepare('SELECT COUNT(*) FROM comissoes WHERE professor_id = ?');
+        $commissions->execute([$params['id']]);
+        if ((int) $commissions->fetchColumn() > 0) {
+            flash('danger', 'Este professor possui comissões registradas e não pode ser excluído.');
+            redirect('admin/professores');
+        }
+        if ((string) $teacher['perfil_slug'] !== 'professor') {
+            flash('danger', 'Este usuário não possui o perfil de professor.');
+            redirect('admin/professores');
+        }
+        try {
+            db()->beginTransaction();
+            db()->prepare('DELETE FROM usuarios WHERE id = ?')->execute([$teacher['usuario_id']]);
+            db()->commit();
+            deleteUpload((string) $teacher['foto']);
+            logActivity('Professor responsável excluído', 'professores', ['id' => $params['id'], 'nome' => $teacher['nome']]);
+            flash('success', 'Professor responsável excluído.');
+        } catch (\Throwable $e) {
+            if (db()->inTransaction()) {
+                db()->rollBack();
+            }
+            flash('danger', 'Não foi possível excluir o professor: ' . $e->getMessage());
+        }
+        redirect('admin/professores');
+    }
+
+    private function findTeacher(int $id): ?array
+    {
+        $stmt = db()->prepare("SELECT p.*, u.nome, u.email, u.foto, u.telefone, u.cpf_cnpj, u.ativo AS usuario_ativo, u.perfil_id, pf.slug AS perfil_slug
+            FROM professores p
+            JOIN usuarios u ON u.id = p.usuario_id
+            JOIN perfis pf ON pf.id = u.perfil_id
+            WHERE p.id = ? LIMIT 1");
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+        return $row ?: null;
+    }
+
+    private function teacherInput(): array
+    {
+        $commission = trim((string) input('taxa_comissao', '70'));
+        return [
+            'nome' => trim((string) input('nome')),
+            'email' => mb_strtolower(trim((string) input('email'))),
+            'senha' => (string) input('senha'),
+            'telefone' => trim((string) input('telefone')) ?: null,
+            'cpf_cnpj' => trim((string) input('cpf_cnpj')) ?: null,
+            'biografia' => trim((string) input('biografia')) ?: null,
+            'formacao' => trim((string) input('formacao')) ?: null,
+            'especialidades' => trim((string) input('especialidades')) ?: null,
+            'taxa_comissao' => max(0, min(100, $commission === '' ? 70.0 : (float) $commission)),
+            'usuario_ativo' => input('usuario_ativo') ? 1 : 0,
+            'professor_ativo' => input('professor_ativo') ? 1 : 0,
+            'remover_foto' => !empty(input('remover_foto')),
+        ];
+    }
+
+    private function validateTeacher(array $data, int $excludeUserId = 0): array
+    {
+        $errors = [];
+        if ($data['nome'] === '') {
+            $errors[] = 'Informe o nome do professor.';
+        }
+        if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
+            $errors[] = 'Informe um e-mail válido.';
+        } else {
+            $stmt = db()->prepare('SELECT COUNT(*) FROM usuarios WHERE email = ? AND id <> ?');
+            $stmt->execute([$data['email'], $excludeUserId]);
+            if ((int) $stmt->fetchColumn() > 0) {
+                $errors[] = 'Este e-mail já está cadastrado.';
+            }
+        }
+        if ($excludeUserId === 0 && mb_strlen($data['senha']) < 8) {
+            $errors[] = 'A senha deve ter ao menos 8 caracteres.';
+        } elseif ($excludeUserId > 0 && $data['senha'] !== '' && mb_strlen($data['senha']) < 8) {
+            $errors[] = 'A nova senha deve ter ao menos 8 caracteres.';
+        }
+        return $errors;
     }
 
     public function permissionsForm(array $params): void
@@ -336,6 +615,56 @@ final class AdminController extends Controller
         logActivity('Configurações atualizadas', 'configuracoes', ['campos' => array_keys($posted)]);
         flash('success', 'Configurações salvas.');
         redirect('admin/configuracoes');
+    }
+
+    public function appearance(): void
+    {
+        $identity = [];
+        foreach (['site_logo', 'site_favicon', 'site_icon'] as $key) {
+            $identity[$key] = (string) setting($key, '');
+        }
+        $menus = db()->query('SELECT * FROM menus ORDER BY local, ordem, id')->fetchAll();
+        $this->view('admin/appearance', ['title' => 'Identidade do sistema', 'identity' => $identity, 'menus' => $menus], 'dashboard');
+    }
+
+    public function appearanceSave(): void
+    {
+        $fields = [
+            'site_logo' => ['dir' => UPLOAD_PATH . '/brand', 'allowed' => ['jpg', 'jpeg', 'png', 'webp'], 'label' => 'Logo do sistema', 'types' => 'JPG, PNG ou WEBP'],
+            'site_favicon' => ['dir' => UPLOAD_PATH . '/brand', 'allowed' => ['ico', 'png', 'jpg', 'jpeg', 'webp'], 'label' => 'Favicon', 'types' => 'ICO, JPG, PNG ou WEBP'],
+            'site_icon' => ['dir' => UPLOAD_PATH . '/brand', 'allowed' => ['jpg', 'jpeg', 'png', 'webp'], 'label' => 'Ícone do painel', 'types' => 'JPG, PNG ou WEBP'],
+        ];
+        $changed = [];
+        foreach ($fields as $key => $config) {
+            if (!empty($_POST['remover_' . $key])) {
+                deleteUpload((string) setting($key, ''));
+                setSetting($key, '', 'aparencia');
+                $changed[] = $key;
+                continue;
+            }
+            if (empty($_FILES[$key]['tmp_name'])) {
+                continue;
+            }
+            $path = uploadFile($_FILES[$key], $config['dir'], $config['allowed'], 3 * 1024 * 1024);
+            if ($path === null) {
+                flash('danger', 'Não foi possível enviar ' . $config['label'] . '. Use ' . $config['types'] . ' de até 3 MB.');
+                redirect('admin/identidade');
+                return;
+            }
+            $old = (string) setting($key, '');
+            setSetting($key, $path, 'aparencia');
+            if ($old !== '') {
+                deleteUpload($old);
+            }
+            $changed[] = $key;
+        }
+        if ($changed === []) {
+            flash('info', 'Nenhuma alteração de identidade foi enviada.');
+        } else {
+            logActivity('Identidade do sistema atualizada', 'configuracoes', ['campos' => $changed]);
+            flash('success', 'Identidade do sistema atualizada.');
+        }
+        redirect('admin/identidade');
     }
 
     public function logs(): void
@@ -440,6 +769,18 @@ final class AdminController extends Controller
             $data[$field] = $value;
         }
         return $data;
+    }
+
+    private function syncUserRoleRecord(int $userId, int $profileId): void
+    {
+        $stmt = db()->prepare('SELECT slug FROM perfis WHERE id = ? LIMIT 1');
+        $stmt->execute([$profileId]);
+        $slug = (string) $stmt->fetchColumn();
+        if ($slug === 'aluno') {
+            db()->prepare('INSERT IGNORE INTO alunos (usuario_id, created_at) VALUES (?, NOW())')->execute([$userId]);
+        } elseif ($slug === 'professor') {
+            db()->prepare('INSERT IGNORE INTO professores (usuario_id, ativo, created_at) VALUES (?, 1, NOW())')->execute([$userId]);
+        }
     }
 
     private function insertStatement(string $table, array $data): \PDOStatement

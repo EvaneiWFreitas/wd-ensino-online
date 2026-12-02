@@ -21,7 +21,14 @@ function url(string $path = ''): string
 
 function asset(string $path): string
 {
-    return url('assets/' . ltrim($path, '/'));
+    if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+        return $path;
+    }
+    $clean = ltrim($path, '/');
+    if (str_starts_with($clean, 'uploads/') || str_starts_with($clean, 'assets/')) {
+        return url($clean);
+    }
+    return url('assets/' . $clean);
 }
 
 function redirect(string $path, int $code = 303): never
@@ -150,7 +157,7 @@ function requireRole(string|array $roles): void
     requireAuth();
     if (!hasRole($roles)) {
         http_response_code(403);
-        view('errors/403', ['title' => 'Acesso negado'], 'dashboard');
+        view('errors/403', ['title' => 'Acesso negado'], 'none');
         exit;
     }
 }
@@ -158,7 +165,7 @@ function requireRole(string|array $roles): void
 function abort(int $code = 404, string $message = 'Página não encontrada.'): never
 {
     http_response_code($code);
-    view('errors/' . $code, ['title' => $message, 'message' => $message], 'dashboard');
+    view('errors/' . $code, ['title' => $message, 'message' => $message], 'none');
     exit;
 }
 

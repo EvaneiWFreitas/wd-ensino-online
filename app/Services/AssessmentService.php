@@ -84,8 +84,9 @@ final class AssessmentService
                     $correct = (bool) $alt->fetchColumn();
                     $score = $correct ? $points : 0.0;
                 } elseif ($question['tipo'] === 'verdadeiro_falso') {
-                    $text = isset($answers['vf' . $qid]) ? strtoupper((string) $answers['vf' . $qid]) : '';
-                    $correct = $text === strtoupper((string) $question['resposta_correta']);
+                    $text = isset($answers['vf' . $qid]) ? self::normalizeBooleanAnswer((string) $answers['vf' . $qid]) : '';
+                    $expected = self::normalizeBooleanAnswer((string) ($question['resposta_correta'] ?? ''));
+                    $correct = $text !== '' && $text === $expected;
                     $score = $correct ? $points : 0.0;
                 } else {
                     $text = isset($answers['d' . $qid]) ? mb_substr((string) $answers['d' . $qid], 0, 5000) : '';
@@ -121,5 +122,15 @@ final class AssessmentService
             $db->rollBack();
             return ['ok' => false, 'message' => 'Erro ao corrigir avaliação: ' . $e->getMessage()];
         }
+    }
+
+    private static function normalizeBooleanAnswer(string $value): string
+    {
+        $normalized = mb_strtoupper(trim($value));
+        return match ($normalized) {
+            '1', 'V', 'VERDADEIRO', 'TRUE', 'SIM', 'S' => '1',
+            '0', 'F', 'FALSO', 'FALSE', 'NAO', 'NÃO', 'N' => '0',
+            default => $normalized,
+        };
     }
 }

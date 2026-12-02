@@ -99,28 +99,34 @@ final class CourseController extends Controller
 
     private function courseData(?array $existing): array
     {
+        $boolFields = ['gratuito', 'certificado', 'destaque', 'mais_vendido'];
         $fields = [
             'categoria_id', 'professor_id', 'nome', 'resumo', 'descricao', 'imagem', 'nivel', 'idioma',
-            'carga_horaria', 'preco', 'preco_promocional', 'gratuito', 'publicado_em', 'status', 'certificado',
+            'carga_horaria', 'preco', 'preco_promocional', 'publicado_em', 'status',
             'pre_requisitos', 'objetivos', 'publico_alvo', 'tags', 'seo_titulo', 'seo_descricao',
-            'destaque', 'mais_vendido',
         ];
         $data = [];
+        foreach ($boolFields as $boolField) {
+            $data[$boolField] = input($boolField) ? 1 : 0;
+        }
         foreach ($fields as $field) {
             $value = input($field);
             if ($value === null) {
                 continue;
             }
-            if (in_array($field, ['gratuito', 'certificado', 'destaque', 'mais_vendido'], true)) {
-                $value = $value ? 1 : 0;
-            }
-            if (in_array($field, ['carga_horaria', 'categoria_id', 'professor_id'], true)) {
+            $value = is_string($value) ? trim($value) : $value;
+            if (in_array($field, ['categoria_id', 'professor_id'], true)) {
                 $value = $value === '' ? null : (int) $value;
-            }
-            if (in_array($field, ['preco', 'preco_promocional'], true)) {
+            } elseif ($field === 'carga_horaria') {
+                $value = $value === '' ? 0 : max(0, (int) $value);
+            } elseif ($field === 'preco') {
+                $value = $value === '' ? 0.0 : (float) $value;
+            } elseif ($field === 'preco_promocional') {
                 $value = $value === '' ? null : (float) $value;
+            } elseif ($field === 'publicado_em') {
+                $value = $value === '' ? null : str_replace('T', ' ', (string) $value);
             }
-            $data[$field] = is_string($value) ? trim($value) : $value;
+            $data[$field] = $value;
         }
         if (empty($data['nome'])) {
             flash('danger', 'Informe o nome do curso.');
@@ -234,8 +240,7 @@ final class CourseController extends Controller
     {
         $courseId = (int) $params['id'];
         $this->findCourse($courseId);
-        $model = new Model();
-        $model->create([
+        Model::on('modulos')->create([
             'curso_id' => $courseId,
             'titulo' => trim((string) input('titulo')),
             'descricao' => trim((string) input('descricao')) ?: null,
@@ -253,7 +258,7 @@ final class CourseController extends Controller
             abort(404);
         }
         $this->findCourse((int) $module['curso_id']);
-        (new Model())->update((int) $params['mid'], [
+        Model::on('modulos')->update((int) $params['mid'], [
             'titulo' => trim((string) input('titulo')),
             'descricao' => trim((string) input('descricao')) ?: null,
             'ordem' => (int) input('ordem', 0),
@@ -270,7 +275,7 @@ final class CourseController extends Controller
             abort(404);
         }
         $this->findCourse((int) $module['curso_id']);
-        (new Model())->delete((int) $params['mid']);
+        Model::on('modulos')->delete((int) $params['mid']);
         flash('success', 'Módulo excluído.');
         $this->redirect($this->area() . '/cursos/' . $module['curso_id'] . '/estrutura');
     }
@@ -300,7 +305,7 @@ final class CourseController extends Controller
         }
         $this->findCourse((int) $module['curso_id']);
         $video = $this->videoInfo(trim((string) input('video_url')));
-        $id = (new Model())->create([
+        $id = Model::on('aulas')->create([
             'modulo_id' => $module['id'],
             'titulo' => trim((string) input('titulo')),
             'descricao' => trim((string) input('descricao')) ?: null,
@@ -327,7 +332,7 @@ final class CourseController extends Controller
         }
         $this->findCourse((int) $lesson['curso_id']);
         $video = $this->videoInfo(trim((string) input('video_url')));
-        (new Model())->update((int) $params['lid'], [
+        Model::on('aulas')->update((int) $params['lid'], [
             'titulo' => trim((string) input('titulo')),
             'descricao' => trim((string) input('descricao')) ?: null,
             'tipo' => (string) input('tipo', 'video'),
@@ -351,7 +356,7 @@ final class CourseController extends Controller
             abort(404);
         }
         $this->findCourse((int) $lesson['curso_id']);
-        (new Model())->delete((int) $params['lid']);
+        Model::on('aulas')->delete((int) $params['lid']);
         flash('success', 'Aula excluída.');
         $this->redirect($this->area() . '/cursos/' . $lesson['curso_id'] . '/estrutura');
     }
@@ -368,7 +373,7 @@ final class CourseController extends Controller
             flash('danger', 'Envie um arquivo ou informe uma URL externa.');
             $this->redirect($this->area() . '/cursos/' . $lesson['curso_id'] . '/estrutura');
         }
-        (new Model())->create([
+        Model::on('materiais')->create([
             'aula_id' => $lesson['id'],
             'titulo' => trim((string) input('titulo')) ?: 'Material complementar',
             'tipo' => (string) input('tipo', 'pdf'),
@@ -388,7 +393,7 @@ final class CourseController extends Controller
         }
         $this->findCourse((int) $material['curso_id']);
         deleteUpload($material['caminho'] ?? null);
-        (new Model())->delete((int) $params['mid']);
+        Model::on('materiais')->delete((int) $params['mid']);
         flash('success', 'Material excluído.');
         $this->redirect($this->area() . '/cursos/' . $material['curso_id'] . '/estrutura');
     }
@@ -396,11 +401,19 @@ final class CourseController extends Controller
     public function reorder(array $params): void
     {
         $type = (string) $params['type'];
-        $ids = (array) input('ids', []);
+        $ids = array_values(array_filter(array_map('intval', (array) input('ids', [])), static fn($id) => $id > 0));
+        if ($ids === []) {
+            jsonResponse(['ok' => false, 'message' => 'Nenhum item informado.'], 422);
+        }
         $table = $type === 'modulos' ? 'modulos' : 'aulas';
-        $stmt = db()->prepare("UPDATE {$table} SET ordem = ? WHERE id = ?");
-        foreach (array_values($ids) as $index => $id) {
-            $stmt->execute([$index, (int) $id]);
+        $pid = $this->professorId();
+        $stmt = $pid > 0
+            ? db()->prepare($table === 'modulos'
+                ? 'UPDATE modulos m JOIN cursos c ON c.id = m.curso_id SET m.ordem = ? WHERE m.id = ? AND c.professor_id = ?'
+                : 'UPDATE aulas a JOIN modulos m ON m.id = a.modulo_id JOIN cursos c ON c.id = m.curso_id SET a.ordem = ? WHERE a.id = ? AND c.professor_id = ?')
+            : db()->prepare("UPDATE {$table} SET ordem = ? WHERE id = ?");
+        foreach ($ids as $index => $id) {
+            $stmt->execute($pid > 0 ? [$index, $id, $pid] : [$index, $id]);
         }
         jsonResponse(['ok' => true, 'message' => 'Ordem salva.']);
     }

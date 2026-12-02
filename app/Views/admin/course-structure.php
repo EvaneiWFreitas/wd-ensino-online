@@ -1,4 +1,4 @@
-<?php $base = $area === 'professor' ? 'professor/cursos' : 'admin/cursos'; ?>
+<?php $base = $area === 'professor' ? 'professor/cursos' : 'admin/cursos'; $reorderUrl = url(($area === 'professor' ? 'professor' : 'admin') . '/ordenar/aulas'); ?>
 <div class="d-flex justify-content-between align-items-center mb-4"><div><a class="small text-decoration-none" href="<?= e(url($base)) ?>"><i class="bi bi-arrow-left"></i> Cursos</a><h1 class="h3 fw-bold mb-1"><?= e($curso['nome']) ?></h1><p class="text-muted small mb-0">Módulos e aulas</p></div>
 <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalModulo"><i class="bi bi-plus-lg"></i> Novo módulo</button></div>
 
@@ -11,7 +11,7 @@
     <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modalEditMod<?= (int) $modulo['id'] ?>"><i class="bi bi-pencil"></i> Editar módulo</button>
     <form method="post" action="<?= e(url($base . '/' . $curso['id'] . '/modulos/' . $modulo['id'] . '/excluir')) ?>" data-confirm="Excluir módulo e suas aulas?"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></div>
 
-    <div class="list-group" data-reorder="modulos" data-item-order="modulo">
+    <div class="list-group" data-reorder="aulas" data-reorder-url="<?= e($reorderUrl) ?>" data-item-order="aula">
       <?php foreach ($modulo['aulas'] as $aula): ?>
       <div class="list-group-item d-flex justify-content-between align-items-center" data-item="<?= (int) $aula['id'] ?>">
         <div><i class="bi bi-play-circle text-primary"></i> <strong class="small"><?= e($aula['titulo']) ?></strong>
@@ -28,7 +28,8 @@
       <?php if (!$modulo['aulas']): ?><div class="alert alert-light border small mb-0">Nenhuma aula neste módulo.</div><?php endif; ?>
     </div>
   </div></div>
-  <?php endforeach; ?>
+</div>
+<?php endforeach; ?>
 </div>
 <?php if (!$modulos): ?><div class="alert alert-info">Comece criando um módulo.</div><?php endif; ?>
 
@@ -70,14 +71,18 @@
 <div class="col-md-6"><input type="hidden" name="obrigatoria" value="0"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="obrigatoria" value="1" <?= $aula['obrigatoria'] ? 'checked' : '' ?>><label class="form-check-label small">Obrigatória</label></div></div>
 </div></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary">Salvar</button></div></form></div></div></div>
 
-<div class="modal fade" id="modalMaterial<?= (int) $aula['id'] ?>" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><form method="post" enctype="multipart/form-data" action="<?= e(url($base . '/' . $curso['id'] . '/aulas/' . $aula['id'] . '/materiais')) ?>"><?= csrf_field() ?><div class="modal-header"><h5 class="modal-title">Material de “<?= e($aula['titulo']) ?>”</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">
+<div class="modal fade" id="modalMaterial<?= (int) $aula['id'] ?>" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Material de “<?= e($aula['titulo']) ?>”</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">
 <?php $mats = db()->prepare('SELECT * FROM materiais WHERE aula_id = ?'); $mats->execute([$aula['id']]); foreach ($mats->fetchAll() as $mat): ?>
-<div class="d-flex justify-content-between small mb-2"><a href="<?= e(!empty($mat['caminho']) ? asset($mat['caminho']) : $mat['url_externa']) ?>" target="_blank"><i class="bi bi-paperclip"></i> <?= e($mat['titulo']) ?></a>
-<form method="post" action="<?= e(url($base . '/' . $curso['id'] . '/materiais/' . $mat['id'] . '/excluir')) ?>"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></div>
+<div class="d-flex justify-content-between align-items-center small mb-2"><a href="<?= e(!empty($mat['caminho']) ? asset($mat['caminho']) : $mat['url_externa']) ?>" target="_blank"><i class="bi bi-paperclip"></i> <?= e($mat['titulo']) ?></a>
+<form method="post" action="<?= e(url($base . '/' . $curso['id'] . '/materiais/' . $mat['id'] . '/excluir')) ?>" data-confirm="Excluir este material?"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></div>
 <?php endforeach; ?>
-<hr><label class="form-label">Título</label><input class="form-control" name="titulo">
+<hr>
+<form method="post" enctype="multipart/form-data" action="<?= e(url($base . '/' . $curso['id'] . '/aulas/' . $aula['id'] . '/materiais')) ?>"><?= csrf_field() ?>
+<label class="form-label">Título</label><input class="form-control" name="titulo">
 <label class="form-label mt-2">Tipo</label><select class="form-select" name="tipo"><option value="pdf">PDF</option><option value="apostila">Apostila</option><option value="apresentacao">Apresentação</option><option value="zip">ZIP</option><option value="link">Link externo</option></select>
 <label class="form-label mt-2">Arquivo</label><input class="form-control" type="file" name="arquivo">
 <label class="form-label mt-2">URL externa</label><input class="form-control" name="url_externa">
-</div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button><button class="btn btn-primary">Adicionar</button></div></form></div></div></div>
+<div class="mt-3 d-flex justify-content-end gap-2"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button><button type="submit" class="btn btn-primary">Adicionar</button></div>
+</form>
+</div></div></div></div>
 <?php endforeach; endforeach; ?>

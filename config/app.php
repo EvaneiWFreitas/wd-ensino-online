@@ -25,6 +25,9 @@ if (!defined('APP_URL')) {
         $script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
         $dir = str_replace('/public', '', dirname($script));
         $dir = rtrim($dir, '/');
+        if (PHP_SAPI === 'cli' || $dir === '.' || !str_starts_with($dir, '/')) {
+            $dir = '/wd-ensino-online';
+        }
         $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
         define('APP_URL', ($https ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $dir);
     }

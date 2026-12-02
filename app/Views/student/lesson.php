@@ -23,6 +23,8 @@ $position = (int) ($progresso['posicao_segundos'] ?? 0);
     <div class="card p-3 mb-4" id="lessonPlayer" data-progress-url="<?= e(url('aluno/progresso')) ?>" data-lesson-id="<?= (int) $aula['id'] ?>" data-position="<?= $position ?>">
       <?php if ($embed !== ''): ?>
         <iframe id="player" class="w-100 rounded" style="height:460px" src="<?= e($embed) ?>" title="<?= e($aula['titulo']) ?>" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      <?php elseif (($aula['tipo'] ?? '') === 'texto'): ?>
+        <div class="bg-light border rounded p-4 text-center text-muted"><i class="bi bi-file-text fs-2 text-primary d-block mb-1"></i><span class="small">Aula em formato de leitura</span></div>
       <?php else: ?>
         <div id="player" class="bg-dark rounded d-flex flex-column align-items-center justify-content-center text-white" style="height:360px"><i class="bi bi-play-circle fs-1"></i><small>Sem vídeo disponível</small></div>
       <?php endif; ?>
@@ -56,6 +58,16 @@ $position = (int) ($progresso['posicao_segundos'] ?? 0);
           <button class="btn btn-sm btn-outline-primary"><i class="bi bi-send"></i> Enviar ao professor</button>
         </form>
       </div></div>
+    </div>
+    <div class="card p-4 mt-4"><h5 class="fw-bold"><i class="bi bi-chat-left-text"></i> Comentários da aula</h5><hr>
+      <?php foreach ($comentarios ?? [] as $com): ?>
+        <div class="border-bottom pb-2 mb-2"><div class="d-flex justify-content-between"><strong class="small"><?= e($com['usuario_nome'] ?? 'Aluno') ?></strong><small class="text-muted"><?= e(brDate($com['created_at'] ?? null, true)) ?></small></div><div class="small text-muted"><?= nl2br(e($com['conteudo'])) ?></div></div>
+      <?php endforeach; ?>
+      <?php if (empty($comentarios)): ?><p class="text-muted small">Nenhum comentário aprovado ainda.</p><?php endif; ?>
+      <form class="mt-2" method="post" action="<?= e(url('aluno/comentarios')) ?>"><?= csrf_field() ?><input type="hidden" name="curso_id" value="<?= (int) $aula['curso_id'] ?>"><input type="hidden" name="aula_id" value="<?= (int) $aula['id'] ?>">
+        <textarea class="form-control form-control-sm mb-2" name="conteudo" rows="2" placeholder="Deixe um comentário sobre esta aula" required></textarea>
+        <button class="btn btn-sm btn-outline-primary"><i class="bi bi-chat"></i> Enviar comentário</button>
+      </form>
     </div>
   </div>
   <div class="col-lg-4"><div class="card p-3"><div class="d-flex justify-content-between"><h5 class="fw-bold mb-0">Estrutura do curso</h5><small class="text-muted"><?= count($modulos) ?> módulos</small></div><hr>

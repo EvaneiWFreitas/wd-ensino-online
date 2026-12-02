@@ -68,8 +68,9 @@ final class EnrollmentController extends Controller
         redirect('admin/matriculas');
     }
 
-    public function history(int $studentId): void
+    public function history(array $params): void
     {
+        $studentId = (int) ($params['id'] ?? 0);
         $stmt = db()->prepare('SELECT m.*, c.nome AS curso FROM matriculas m JOIN cursos c ON c.id = m.curso_id WHERE m.aluno_id = ? ORDER BY m.id DESC');
         $stmt->execute([$studentId]);
         $this->view('admin/enrollment-history', ['title' => 'Histórico de matrículas', 'matriculas' => $stmt->fetchAll()], 'dashboard');

@@ -16,7 +16,12 @@ $statusClass = ['ativa' => 'primary', 'concluida' => 'success', 'pendente' => 'w
         <div class="d-flex justify-content-between align-items-start gap-2"><h5 class="card-title h6 fw-bold mb-1"><?= e($curso['curso_nome']) ?></h5><span class="badge bg-<?= e($statusClass[$curso['status']] ?? 'secondary') ?>"><?= e(ucfirst((string) $curso['status'])) ?></span></div>
         <small class="text-muted mb-3"><?= (int) $curso['carga_horaria'] ?> horas · <?= (int) $done ?>/<?= (int) $total ?> aulas</small>
         <div class="progress mb-3" style="height:6px"><div class="progress-bar" style="width:<?= $pct ?>%"></div></div>
-        <a class="btn btn-sm btn-primary mt-auto" href="<?= e(url('curso/' . $curso['slug'])) ?>"><i class="bi bi-journal-text"></i> Ver curso</a>
+        <div class="d-flex gap-2 mt-auto">
+          <?php if (!empty($curso['proxima_aula_id'])): ?>
+            <a class="btn btn-sm btn-primary flex-grow-1" href="<?= e(url('aluno/aula/' . (int) $curso['proxima_aula_id'])) ?>"><i class="bi bi-play-fill"></i> Acessar aulas</a>
+          <?php endif; ?>
+          <a class="btn btn-sm btn-outline-primary" href="<?= e(url('curso/' . $curso['slug'])) ?>"><i class="bi bi-journal-text"></i> Ver curso</a>
+        </div>
       </div>
     </div></div>
   <?php endforeach; ?>

@@ -13,7 +13,13 @@ final class TeacherController extends Controller
         requireRole(['professor', 'administrador', 'gerente']);
         $stmt = db()->prepare('SELECT id FROM professores WHERE usuario_id = ? LIMIT 1');
         $stmt->execute([userId()]);
-        return (int) $stmt->fetchColumn();
+        $id = (int) $stmt->fetchColumn();
+        if ($id === 0) {
+            db()->prepare('INSERT IGNORE INTO professores (usuario_id, ativo, created_at) VALUES (?, 1, NOW())')->execute([userId()]);
+            $stmt->execute([userId()]);
+            $id = (int) $stmt->fetchColumn();
+        }
+        return $id;
     }
 
     public function dashboard(): void
@@ -85,7 +91,13 @@ final class TeacherController extends Controller
         $pid = $this->professorId();
         $stmt = db()->prepare('SELECT ac.*, u.nome AS aluno, c.nome AS curso FROM avaliacoes_cursos ac JOIN cursos c ON c.id = ac.curso_id JOIN alunos a ON a.id = ac.aluno_id JOIN usuarios u ON u.id = a.usuario_id WHERE c.professor_id = ? ORDER BY ac.id DESC');
         $stmt->execute([$pid]);
-        $this->view('teacher/reviews', ['title' => 'Avaliações recebidas', 'avaliacoes' => $stmt->fetchAll()], 'dashboard');
+        $comments = db()->prepare("SELECT cm.*, u.nome AS usuario, c.nome AS curso, a.titulo AS aula FROM comentarios cm JOIN usuarios u ON u.id = cm.usuario_id JOIN cursos c ON c.id = cm.curso_id LEFT JOIN aulas a ON a.id = cm.aula_id WHERE c.professor_id = ? ORDER BY cm.status = 'pendente' DESC, cm.id DESC LIMIT 100");
+        $comments->execute([$pid]);
+        $this->view('teacher/reviews', [
+            'title' => 'Avaliações e comentários',
+            'avaliacoes' => $stmt->fetchAll(),
+            'comentarios' => $comments->fetchAll(),
+        ], 'dashboard');
     }
 
     public function reports(): void
@@ -115,15 +127,18 @@ final class TeacherController extends Controller
     public function profileSave(): void
     {
         $pid = $this->professorId();
-        (new Model())->update($pid, [
+        Model::on('professores')->update($pid, [
             'biografia' => trim((string) input('biografia')) ?: null,
             'formacao' => trim((string) input('formacao')) ?: null,
             'especialidades' => trim((string) input('especialidades')) ?: null,
         ]);
         if (!empty($_FILES['foto']['tmp_name'])) {
+            $oldPhoto = (string) (auth()['foto'] ?? '');
             $path = uploadFile($_FILES['foto'], UPLOAD_PATH . '/avatars', ['jpg', 'jpeg', 'png', 'webp'], 3 * 1024 * 1024);
             if ($path) {
                 db()->prepare('UPDATE usuarios SET foto = ? WHERE id = ?')->execute([$path, userId()]);
+                deleteUpload($oldPhoto);
+                $_SESSION['user']['foto'] = $path;
             }
         }
         flash('success', 'Perfil atualizado.');
@@ -133,10 +148,10 @@ final class TeacherController extends Controller
     public function moderateComment(array $params): void
     {
         $pid = $this->professorId();
-        $status = (string) input('status', 'aprovado');
+        $status = input('status', 'aprovado') === 'rejeitado' ? 'rejeitado' : 'aprovado';
         $stmt = db()->prepare('UPDATE comentarios SET status = ? WHERE id = ? AND curso_id IN (SELECT id FROM cursos WHERE professor_id = ?)');
         $stmt->execute([$status, $params['id'], $pid]);
         flash('success', 'Comentário moderado.');
-        redirect($_SERVER['HTTP_REFERER'] ?? 'professor');
+        redirect($_SERVER['HTTP_REFERER'] ?? 'professor/avaliacoes');
     }
 }

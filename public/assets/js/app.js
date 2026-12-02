@@ -109,12 +109,45 @@
           if (button.dataset.move === 'up') container.insertBefore(current, sibling);
           else container.insertBefore(sibling, current);
           const ids = [...container.querySelectorAll('[data-item]')].map(function (item) { return item.dataset.item; });
-          api(WD.url + '/admin/ordenar/' + container.dataset.reorder, {
+          const endpoint = container.dataset.reorderUrl || (WD.url + '/admin/ordenar/' + container.dataset.reorder);
+          api(endpoint, {
             method: 'POST', body: JSON.stringify({ ids: ids })
           }).then(function (result) { if (result.ok) toast('Ordem salva.'); });
         });
       });
     });
+  }
+
+  function initHeroSlider() {
+    const slides = [...document.querySelectorAll('[data-hero-slide]')];
+    if (slides.length < 2) return;
+    const dots = [...document.querySelectorAll('[data-hero-dot]')];
+    let current = 0;
+    let timer = null;
+
+    function show(next) {
+      slides[current].classList.remove('is-active');
+      dots[current]?.classList.remove('is-active');
+      dots[current]?.setAttribute('aria-pressed', 'false');
+      current = (next + slides.length) % slides.length;
+      slides[current].classList.add('is-active');
+      dots[current]?.classList.add('is-active');
+      dots[current]?.setAttribute('aria-pressed', 'true');
+    }
+
+    function start() {
+      if (timer) clearInterval(timer);
+      timer = setInterval(() => show(current + 1), 6000);
+    }
+
+    dots.forEach(function (dot, index) {
+      dot.addEventListener('click', function () {
+        show(index);
+        start();
+      });
+    });
+
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) start();
   }
 
   function initCharts() {
@@ -139,6 +172,7 @@
     initVideoResume();
     initReorder();
     initCharts();
+    initHeroSlider();
   });
 
   window.WDApi = api;

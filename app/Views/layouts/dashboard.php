@@ -1,5 +1,8 @@
 <?php
 $institution = (string) setting('instituicao_nome', 'W&D Ensino Online');
+$logo = (string) setting('site_logo', '');
+$siteIcon = (string) setting('site_icon', '');
+$favicon = (string) setting('site_favicon', '');
 $role = userRole();
 $name = auth()['nome'] ?? 'Usuário';
 $photo = auth()['foto'] ?? '';
@@ -11,6 +14,7 @@ $menus = [
         ['admin/cursos', 'bi-journal-code', 'Cursos'],
         ['admin/matriculas', 'bi-person-check', 'Matrículas'],
         ['admin/usuarios', 'bi-people', 'Usuários'],
+        ['admin/professores', 'bi-person-video3', 'Professores'],
         ['admin/perfis', 'bi-person-badge', 'Perfis'],
         ['admin/permissoes/1', 'bi-key', 'Permissões'],
         ['admin/categorias', 'bi-grid', 'Categorias'],
@@ -25,10 +29,12 @@ $menus = [
         ['admin/certificados', 'bi-award', 'Certificados'],
         ['admin/cupons', 'bi-ticket', 'Cupons'],
         ['admin/banners', 'bi-image', 'Banners'],
+        ['admin/fundos', 'bi-images', 'Imagens de fundo'],
         ['admin/depoimentos', 'bi-chat-quote', 'Depoimentos'],
         ['admin/faqs', 'bi-question-circle', 'FAQ'],
         ['admin/paginas', 'bi-file-text', 'Páginas'],
-        ['admin/menus', 'bi-list', 'Menus'],
+        ['admin/menus', 'bi-list', 'Menus do sistema'],
+        ['admin/identidade', 'bi-palette', 'Identidade do sistema'],
         ['admin/notificacoes', 'bi-bell', 'Notificações'],
         ['admin/contatos', 'bi-envelope', 'Mensagens'],
         ['admin/relatorios', 'bi-bar-chart', 'Relatórios'],
@@ -79,6 +85,7 @@ try {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e(($title ?? 'Painel') . ' — ' . $institution) ?></title>
+<?php if ($favicon !== ''): ?><link rel="icon" href="<?= e(asset($favicon)) ?>"><?php endif; ?>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="<?= e(asset('css/app.css')) ?>" rel="stylesheet">
@@ -86,7 +93,12 @@ try {
 <body class="app-body">
 <div class="sidebar" id="sidebar">
   <a class="sidebar-brand" href="<?= e(url($role === 'aluno' ? 'aluno' : ($role === 'professor' ? 'professor' : ($role === 'proprietario' ? 'proprietario' : 'admin')))) ?>">
-    <i class="bi bi-mortarboard-fill"></i><span>W&amp;D <small>ERP</small></span>
+    <?php if ($logo !== ''): ?>
+      <img src="<?= e(asset($logo)) ?>" alt="<?= e($institution) ?>">
+    <?php else: ?>
+      <?php if ($siteIcon !== ''): ?><img src="<?= e(asset($siteIcon)) ?>" alt=""><?php else: ?><i class="bi bi-mortarboard-fill"></i><?php endif; ?>
+      <span>W&amp;D <small>ERP</small></span>
+    <?php endif; ?>
   </a>
   <div class="sidebar-label">MENU PRINCIPAL</div>
   <nav class="sidebar-nav">
@@ -103,7 +115,7 @@ try {
 <div class="content-wrap">
   <header class="topbar">
     <button class="btn btn-link d-lg-none" id="menuToggle" aria-label="Abrir menu"><i class="bi bi-list fs-4"></i></button>
-    <div class="topbar-search d-none d-md-block"><i class="bi bi-search"></i> <?= e($institution) ?></div>
+    <div class="topbar-search d-none d-md-block"><i class="bi bi-search"></i><?php if ($siteIcon !== ''): ?><img src="<?= e(asset($siteIcon)) ?>" alt="" class="topbar-site-icon"><?php endif; ?><?= e($institution) ?></div>
     <div class="ms-auto d-flex align-items-center gap-2">
       <button class="btn btn-link text-dark" id="themeToggle" title="Tema"><i class="bi bi-moon-stars"></i></button>
       <a class="btn btn-link text-dark position-relative" href="<?= e(url($role === 'aluno' ? 'aluno/notificacoes' : 'admin/notificacoes')) ?>" title="Notificações">

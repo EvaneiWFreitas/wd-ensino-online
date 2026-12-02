@@ -9,7 +9,7 @@ final class CourseModel extends Model
 
     public function publicList(string $filter = '', int $limit = 12): array
     {
-        $sql = 'SELECT c.*, cat.nome AS categoria_nome, p.nome AS professor_nome, u.foto AS professor_foto
+        $sql = 'SELECT c.*, cat.nome AS categoria_nome, u.nome AS professor_nome, u.foto AS professor_foto
                 FROM cursos c
                 LEFT JOIN categorias cat ON cat.id = c.categoria_id
                 LEFT JOIN professores pr ON pr.id = c.professor_id
@@ -37,7 +37,7 @@ final class CourseModel extends Model
     public function detail(string $slug): ?array
     {
         return $this->rawOne(
-            'SELECT c.*, cat.nome AS categoria_nome, u.nome AS professor_nome, pr.biografia AS professor_bio, u.foto AS professor_foto
+            'SELECT c.*, cat.nome AS categoria_nome, cat.slug AS categoria_slug, u.nome AS professor_nome, pr.biografia AS professor_bio, u.foto AS professor_foto
              FROM cursos c
              LEFT JOIN categorias cat ON cat.id = c.categoria_id
              LEFT JOIN professores pr ON pr.id = c.professor_id

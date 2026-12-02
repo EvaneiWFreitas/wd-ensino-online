@@ -152,8 +152,24 @@ final class CertificateService
             return '';
         }
         try {
-            $qr = $builderClass::create()->data($text)->size(180)->margin(8)->build();
-            return 'data:image/png;base64,' . base64_encode($qr->getString('png'));
+            if (method_exists($builderClass, 'create')) {
+                $qr = $builderClass::create()->data($text)->size(180)->margin(8)->build();
+                return method_exists($qr, 'getDataUri')
+                    ? $qr->getDataUri()
+                    : 'data:image/png;base64,' . base64_encode($qr->getString());
+            }
+
+            $writerClass = extension_loaded('gd')
+                ? 'Endroid\\QrCode\\Writer\\PngWriter'
+                : 'Endroid\\QrCode\\Writer\\SvgWriter';
+            $writer = new $writerClass();
+            $builder = new $builderClass(
+                writer: $writer,
+                data: $text,
+                size: 180,
+                margin: 8
+            );
+            return $builder->build()->getDataUri();
         } catch (\Throwable) {
             return '';
         }

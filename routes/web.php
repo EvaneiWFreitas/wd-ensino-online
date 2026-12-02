@@ -64,12 +64,22 @@ $router->post('/webhooks/pagamentos/{gateway}', [FinanceController::class, 'webh
 $router->get('/admin', [AdminController::class, 'dashboard'], $adminMw);
 $router->get('/admin/configuracoes', [AdminController::class, 'settings'], $adminMw);
 $router->post('/admin/configuracoes', [AdminController::class, 'settingsSave'], $adminMw);
+$router->get('/admin/identidade', [AdminController::class, 'appearance'], $adminMw);
+$router->post('/admin/identidade', [AdminController::class, 'appearanceSave'], $adminMw);
 $router->get('/admin/logs', [AdminController::class, 'logs'], $adminMw);
 $router->get('/admin/backup', [AdminController::class, 'backupIndex'], $adminMw);
 $router->post('/admin/backup/gerar', [AdminController::class, 'backup'], $adminMw);
 $router->get('/admin/backup/download/{file}', [AdminController::class, 'backupDownload'], $adminMw);
 $router->get('/admin/permissoes/{id}', [AdminController::class, 'permissionsForm'], $adminMw);
 $router->post('/admin/permissoes/{id}', [AdminController::class, 'permissionsSave'], $adminMw);
+
+/* ---------------- Admin: professores responsáveis ---------------- */
+$router->get('/admin/professores', [AdminController::class, 'teachers'], $adminMw);
+$router->get('/admin/professores/criar', [AdminController::class, 'teacherCreate'], $adminMw);
+$router->post('/admin/professores', [AdminController::class, 'teacherStore'], $adminMw);
+$router->get('/admin/professores/{id}/editar', [AdminController::class, 'teacherEdit'], $adminMw);
+$router->post('/admin/professores/{id}', [AdminController::class, 'teacherUpdate'], $adminMw);
+$router->post('/admin/professores/{id}/excluir', [AdminController::class, 'teacherDelete'], $adminMw);
 
 /* ---------------- Admin: cursos, módulos e aulas ---------------- */
 $router->get('/admin/cursos', [CourseController::class, 'index'], $adminMw);
@@ -148,6 +158,7 @@ $router->post('/professor/cursos/{id}/aulas/{lid}', [CourseController::class, 'l
 $router->post('/professor/cursos/{id}/aulas/{lid}/excluir', [CourseController::class, 'lessonDelete'], $professorMw);
 $router->post('/professor/cursos/{id}/aulas/{lid}/materiais', [CourseController::class, 'materialStore'], $professorMw);
 $router->post('/professor/cursos/{id}/materiais/{mid}/excluir', [CourseController::class, 'materialDelete'], $professorMw);
+$router->post('/professor/ordenar/{type}', [CourseController::class, 'reorder'], $professorMw);
 $router->get('/professor/alunos', [TeacherController::class, 'students'], $professorMw);
 $router->get('/professor/duvidas', [TeacherController::class, 'questions'], $professorMw);
 $router->post('/professor/duvidas/{id}/responder', [TeacherController::class, 'answerQuestion'], $professorMw);

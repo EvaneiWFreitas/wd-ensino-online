@@ -30,17 +30,20 @@ final class FinanceController extends Controller
     public function addToCart(array $params): void
     {
         $courseId = (int) $params['id'];
-        $stmt = db()->prepare("SELECT id, nome, preco, gratuito, status FROM cursos WHERE id = ? LIMIT 1");
+        $stmt = db()->prepare("SELECT id, nome, preco, preco_promocional, gratuito, status FROM cursos WHERE id = ? LIMIT 1");
         $stmt->execute([$courseId]);
         $course = $stmt->fetch();
         if (!$course || $course['status'] !== 'publicado') {
             abort(404);
         }
-        if ($course['gratuito'] || (float) $course['preco'] <= 0) {
+        $unitPrice = ($course['preco_promocional'] !== null && (float) $course['preco_promocional'] > 0 && (float) $course['preco_promocional'] < (float) $course['preco'])
+            ? (float) $course['preco_promocional']
+            : (float) $course['preco'];
+        if ($course['gratuito'] || $unitPrice <= 0) {
             flash('info', 'Este curso é gratuito. Use a matrícula gratuita.');
             redirect(!empty($params['slug']) ? 'curso/' . $params['slug'] : 'carrinho');
         }
-        $_SESSION['cart'][$courseId] = ['item_tipo' => 'curso', 'item_id' => $courseId, 'nome' => $course['nome'], 'preco' => (float) $course['preco']];
+        $_SESSION['cart'][$courseId] = ['item_tipo' => 'curso', 'item_id' => $courseId, 'nome' => $course['nome'], 'preco' => $unitPrice];
         flash('success', 'Curso adicionado ao carrinho.');
         redirect('carrinho');
     }

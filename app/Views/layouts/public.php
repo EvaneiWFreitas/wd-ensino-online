@@ -1,6 +1,7 @@
 <?php
 $institution = (string) setting('instituicao_nome', 'W&D Ensino Online');
 $logo = (string) setting('site_logo', '');
+$favicon = (string) setting('site_favicon', '');
 $menus = $menus ?? db()->query("SELECT * FROM menus WHERE ativo = 1 AND local = 'principal' ORDER BY ordem, id")->fetchAll();
 $userName = auth()['nome'] ?? null;
 $unread = 0;
@@ -16,7 +17,8 @@ if (isAuthenticated()) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="<?= e($seo_descricao ?? 'Plataforma de ensino online W&D — cursos digitais, videoaulas e certificados.') ?>">
-<title><?= e(($title ?? $institution) . ' — ' . $institution) ?></title>
+<title><?php $pageTitle = $title ?? $institution; echo e($pageTitle . ($pageTitle === $institution ? '' : ' — ' . $institution)); ?></title>
+<?php if ($favicon !== ''): ?><link rel="icon" href="<?= e(asset($favicon)) ?>"><?php endif; ?>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="<?= e(asset('css/app.css')) ?>" rel="stylesheet">
@@ -63,7 +65,10 @@ if (isAuthenticated()) {
   <div class="container">
     <div class="row g-4">
       <div class="col-md-4">
-        <h5 class="fw-bold"><i class="bi bi-mortarboard-fill text-primary"></i> <?= e($institution) ?></h5>
+        <h5 class="fw-bold">
+          <?php if ($logo !== ''): ?><img src="<?= e(asset($logo)) ?>" alt="<?= e($institution) ?>" style="max-height:36px;max-width:180px;object-fit:contain" class="me-2"><?php else: ?><i class="bi bi-mortarboard-fill text-primary"></i><?php endif; ?>
+          <?= e($institution) ?>
+        </h5>
         <p class="text-muted small"><?= e((string) setting('instituicao_endereco', 'Ensino online de qualidade, acessível de qualquer lugar.')) ?></p>
         <a class="text-decoration-none me-2" href="<?= e((string) setting('social_instagram', 'https://instagram.com')) ?>" target="_blank" rel="noopener"><i class="bi bi-instagram"></i></a>
         <a class="text-decoration-none me-2" href="<?= e((string) setting('social_facebook', 'https://facebook.com')) ?>" target="_blank" rel="noopener"><i class="bi bi-facebook"></i></a>

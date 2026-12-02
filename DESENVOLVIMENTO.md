@@ -11,15 +11,16 @@ Checklist rápido do estado atual e da validação pendente.
 - [x] Matrículas, progresso, avaliações, certificados, notificações e relatórios
 - [x] Carrinho, checkout, pedidos, pagamentos, assinaturas, cupons e comissões
 - [x] Schema completo, migration inicial e seed de exemplo
-- [x] Smoke test CLI standalone
+- [x] Dependências `dompdf/dompdf`, `phpmailer/phpmailer` e `endroid/qr-code` instaladas e compatíveis com PHP 8.2+ (incluindo fallback SVG para QR Code sem `ext-gd`)
+- [x] Views `owner/license.php` e `admin/permissions.php` implementadas e validadas
+- [x] Smoke test CLI standalone ampliado (rotas, handlers, views, PDF/QR, helpers e assinatura)
 
-## Restante para QA manual
+## Restante para QA manual (ambiente local com MySQL/Apache)
 
+- [ ] Iniciar Apache e MySQL no XAMPP e executar o instalador web (`http://localhost/wd-ensino-online/install.php`)
 - [ ] Preencher credenciais dos gateways de pagamento e validar webhooks reais
 - [ ] Configurar SMTP e testar recuperação de senha/notificações por e-mail
-- [ ] Confirmar instalação das dependências `dompdf/dompdf`, `phpmailer/phpmailer` e `endroid/qr-code` via Composer
-- [ ] Criar/validar `app/Views/owner/license.php`, apontada como `FAIL` pelo smoke test
-- [ ] Executar testes de navegador: login, RBAC, formulários CSRF, upload, checkout e emissão de certificado
+- [ ] Executar testes de navegador: login, RBAC, formulários CSRF, upload, checkout, player de aulas e emissão de certificado
 - [ ] Validar backup via `C:\xampp\mysql\bin\mysqldump.exe` e restauração em ambiente de teste
 
 ## Comandos

@@ -4,7 +4,7 @@ declare(strict_types=1);
 session_start();
 
 define('WD_INSTALLER', true);
-$base = dirname(__DIR__);
+$base = __DIR__;
 $lock = $base . '/storage/installed.lock';
 $envFile = $base . '/.env';
 
@@ -142,6 +142,7 @@ if (is_file($lock)) {
                 'gateway_stripe_secret' => ['', 'pagamentos'],
                 'gateway_pagseguro_email' => ['', 'pagamentos'],
                 'gateway_pagseguro_token' => ['', 'pagamentos'],
+                'mysqldump_path' => ['C:\\xampp\\mysql\\bin\\mysqldump.exe', 'geral'],
                 'lgpd_texto' => ['Utilizamos seus dados apenas para operação acadêmica e financeira, conforme a LGPD.', 'lgpd'],
             ];
             $insertSetting = $pdo->prepare('INSERT INTO configuracoes (chave, valor, grupo, updated_at) VALUES (?, ?, ?, NOW())');

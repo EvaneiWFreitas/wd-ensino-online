@@ -1,4 +1,4 @@
-<?php $key = (string) $params['entity']; $errors = $_SESSION['errors'] ?? []; unset($_SESSION['errors']); ?>
+<?php $key = (string) ($key ?? ''); $errors = $_SESSION['errors'] ?? []; unset($_SESSION['errors']); ?>
 <div class="d-flex justify-content-between mb-4"><h1 class="h3 fw-bold"><?= e($title) ?></h1><a class="btn btn-outline-secondary" href="<?= e(url('admin/' . $key)) ?>"><i class="bi bi-arrow-left"></i> Voltar</a></div>
 <div class="card p-4"><form method="post" enctype="multipart/form-data" action="<?= e($row ? url('admin/' . $key . '/' . $row['id']) : url('admin/' . $key)) ?>"><?= csrf_field() ?>
 <div class="row g-3">

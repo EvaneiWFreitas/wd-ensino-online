@@ -8,7 +8,7 @@ use App\Services\LicenseService;
 final class LicenseMiddleware
 {
     private const ALLOWED = [
-        '/login', '/logout', '/register', '/recuperar-senha', '/redefinir-senha',
+        '/login', '/logout', '/registrar', '/recuperar-senha', '/redefinir-senha',
         '/certificado/verificar', '/webhooks/pagamentos/mercadopago',
         '/webhooks/pagamentos/pagseguro', '/webhooks/pagamentos/stripe',
     ];

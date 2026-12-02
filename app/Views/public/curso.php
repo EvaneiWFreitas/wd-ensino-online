@@ -3,7 +3,7 @@ $preco = $curso['gratuito'] ? 'Grátis' : ($curso['preco_promocional'] !== null 
 $img = !empty($curso['imagem']) ? asset($curso['imagem']) : asset('img/course-placeholder.svg');
 ?>
 <div class="container py-5">
-  <nav class="small mb-3"><a href="<?= e(url('')) ?>">Início</a> / <a href="<?= e(url('categoria/' . slugify((string) ($curso['categoria_nome'] ?? 'geral')))) ?>"><?= e($curso['categoria_nome'] ?? 'Geral') ?></a> / <?= e($curso['nome']) ?></nav>
+  <nav class="small mb-3"><a href="<?= e(url('')) ?>">Início</a> / <a href="<?= e(url('categoria/' . ($curso['categoria_slug'] ?? slugify((string) ($curso['categoria_nome'] ?? 'geral'))))) ?>"><?= e($curso['categoria_nome'] ?? 'Geral') ?></a> / <?= e($curso['nome']) ?></nav>
   <div class="row g-5">
     <div class="col-lg-8">
       <img src="<?= e($img) ?>" class="img-fluid rounded-4 w-100 shadow-sm" alt="<?= e($curso['nome']) ?>" style="max-height:380px;object-fit:cover">
@@ -28,6 +28,16 @@ $img = !empty($curso['imagem']) ? asset($curso['imagem']) : asset('img/course-pl
       </div>
 
       <h5 class="fw-bold mt-5">Avaliações</h5>
+      <?php if (!empty($matriculado)): ?>
+      <form class="card border p-3 mb-3" method="post" action="<?= e(url('aluno/avaliar')) ?>"><?= csrf_field() ?>
+        <input type="hidden" name="curso_id" value="<?= (int) $curso['id'] ?>">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3"><label class="form-label small mb-1">Sua nota</label><select class="form-select form-select-sm" name="nota"><?php for ($n = 5; $n >= 1; $n--): ?><option value="<?= $n ?>"><?= $n ?>/5</option><?php endfor; ?></select></div>
+          <div class="col-md-7"><label class="form-label small mb-1">Comentário (opcional)</label><input class="form-control form-control-sm" name="comentario" placeholder="O que achou do curso?"></div>
+          <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Avaliar</button></div>
+        </div>
+      </form>
+      <?php endif; ?>
       <?php foreach ($avaliacoes as $av): ?><div class="card border-0 bg-light mb-2 p-3"><strong><?= e($av['nota']) ?>/5 — <?= e($av['nome']) ?></strong><p class="small text-muted mb-0"><?= e($av['comentario']) ?></p></div><?php endforeach; ?>
       <?php if (!$avaliacoes): ?><p class="text-muted small">Ainda não há avaliações.</p><?php endif; ?>
     </div>
@@ -35,7 +45,9 @@ $img = !empty($curso['imagem']) ? asset($curso['imagem']) : asset('img/course-pl
       <div class="card shadow-sm p-4 sticky-top" style="top:80px">
         <h3 class="fw-bold text-primary"><?= e($preco) ?></h3>
         <?php if ($curso['certificado']): ?><p class="small text-muted"><i class="bi bi-award"></i> Certificado disponível</p><?php endif; ?>
-        <?php if (isAuthenticated()): ?>
+        <?php if (!empty($matriculado)): ?>
+          <a class="btn btn-success w-100" href="<?= e(url($primeiraAulaId ? 'aluno/aula/' . $primeiraAulaId : 'aluno/cursos')) ?>"><i class="bi bi-play-circle"></i> Acessar curso</a>
+        <?php elseif (isAuthenticated()): ?>
           <?php if ($curso['gratuito']): ?>
             <form method="post" action="<?= e(url('aluno/matricular/' . $curso['id'])) ?>"><?= csrf_field() ?><button class="btn btn-primary w-100">Matricular-se gratuitamente</button></form>
           <?php else: ?>

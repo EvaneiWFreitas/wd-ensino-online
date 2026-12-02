@@ -53,8 +53,9 @@ final class ReportController extends Controller
         ], 'dashboard');
     }
 
-    public function export(string $format): void
+    public function export(array $params): void
     {
+        $format = (string) ($params['format'] ?? 'pdf');
         $filters = $this->filters();
         $data = $this->data($filters);
         $rows = [];
