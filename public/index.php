@@ -34,10 +34,10 @@ if (in_array(strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET'), ['POST', 'PUT', 'P
     (new App\Middleware\CsrfMiddleware())->handle(static fn() => null);
 }
 
-$router = new App\Core\Router();
-require BASE_PATH . '/routes/web.php';
-
 try {
+    App\Core\Migrator::run();
+    $router = new App\Core\Router();
+    require BASE_PATH . '/routes/web.php';
     $router->dispatch(strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET'), currentUri());
 } catch (Throwable $e) {
     logActivity('Erro fatal: ' . $e->getMessage(), 'sistema', [

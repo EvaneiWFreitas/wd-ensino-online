@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Models\CourseModel;
+use App\Models\EnrollmentModel;
 use App\Services\MailService;
 
 final class PublicController extends Controller
@@ -13,6 +14,16 @@ final class PublicController extends Controller
     {
         $db = db();
         $courses = new CourseModel();
+        $meusCursos = [];
+        if (isAuthenticated() && hasRole('aluno')) {
+            $enrollments = new EnrollmentModel();
+            $studentId = $enrollments->studentIdByUser(userId());
+            if ($studentId) {
+                $stmt = $db->prepare("SELECT DISTINCT c.id, c.nome FROM matriculas m JOIN cursos c ON c.id = m.curso_id WHERE m.aluno_id = ? AND m.status IN ('ativa','concluida') ORDER BY c.nome LIMIT 100");
+                $stmt->execute([$studentId]);
+                $meusCursos = $stmt->fetchAll();
+            }
+        }
         $data = [
             'title' => (string) setting('instituicao_nome', 'W&D Ensino Online'),
             'banners' => $db->query('SELECT * FROM banners WHERE ativo = 1 ORDER BY ordem, id')->fetchAll(),
@@ -23,6 +34,9 @@ final class PublicController extends Controller
             'categorias' => $db->query('SELECT * FROM categorias WHERE ativo = 1 ORDER BY ordem, nome')->fetchAll(),
             'professores' => $db->query('SELECT p.*, u.nome, u.foto FROM professores p JOIN usuarios u ON u.id = p.usuario_id WHERE p.ativo = 1 ORDER BY p.id DESC LIMIT 8')->fetchAll(),
             'depoimentos' => $db->query('SELECT * FROM depoimentos WHERE ativo = 1 ORDER BY ordem, id')->fetchAll(),
+            'opinioes' => $db->query("SELECT ac.id, ac.nota, ac.comentario AS mensagem, ac.created_at, u.nome, u.foto, c.nome AS curso, c.slug FROM avaliacoes_cursos ac JOIN alunos a ON a.id = ac.aluno_id JOIN usuarios u ON u.id = a.usuario_id JOIN cursos c ON c.id = ac.curso_id WHERE ac.status = 'aprovado' AND ac.comentario IS NOT NULL AND TRIM(ac.comentario) <> '' ORDER BY ac.id DESC LIMIT 9")->fetchAll(),
+            'comentariosAprovados' => $db->query("SELECT cm.id, cm.conteudo AS mensagem, cm.created_at, u.nome, u.foto, c.nome AS curso, c.slug FROM comentarios cm JOIN usuarios u ON u.id = cm.usuario_id JOIN cursos c ON c.id = cm.curso_id WHERE cm.status = 'aprovado' AND TRIM(cm.conteudo) <> '' ORDER BY cm.id DESC LIMIT 9")->fetchAll(),
+            'meusCursos' => $meusCursos,
             'planos' => $db->query('SELECT * FROM planos WHERE ativo = 1 ORDER BY FIELD(tipo, "gratuito","mensal","trimestral","semestral","anual","personalizado")')->fetchAll(),
             'faqs' => $db->query('SELECT * FROM faqs WHERE ativo = 1 ORDER BY ordem, id')->fetchAll(),
             'menus' => $db->query("SELECT * FROM menus WHERE ativo = 1 AND local = 'principal' ORDER BY ordem, id")->fetchAll(),
@@ -52,7 +66,7 @@ final class PublicController extends Controller
         }
         db()->prepare('UPDATE cursos SET visitas = visitas + 1 WHERE id = ?')->execute([$course['id']]);
         $modules = (new CourseModel())->structure((int) $course['id']);
-        $reviews = db()->prepare('SELECT ac.*, u.nome FROM avaliacoes_cursos ac JOIN alunos a ON a.id = ac.aluno_id JOIN usuarios u ON u.id = a.usuario_id WHERE ac.curso_id = ? ORDER BY ac.id DESC LIMIT 20');
+        $reviews = db()->prepare("SELECT ac.*, u.nome FROM avaliacoes_cursos ac JOIN alunos a ON a.id = ac.aluno_id JOIN usuarios u ON u.id = a.usuario_id WHERE ac.curso_id = ? AND (ac.status = 'aprovado' OR ac.comentario IS NULL OR ac.comentario = '') ORDER BY ac.id DESC LIMIT 20");
         $reviews->execute([$course['id']]);
         $matriculado = false;
         $primeiraAulaId = null;

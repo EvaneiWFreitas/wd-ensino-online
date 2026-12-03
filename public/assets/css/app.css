@@ -50,6 +50,7 @@ body.dark-mode.public-body{background:var(--wd-bg)}
 .auth-body{background:linear-gradient(135deg,#eef2ff,#f8fafc 60%,#e0e7ff)}
 body.dark-mode.auth-body{background:var(--wd-bg)}
 .auth-brand{font-size:1.5rem;font-weight:800;color:var(--wd-primary);text-decoration:none}
+.auth-brand img{width:38px;height:38px;object-fit:contain;border-radius:10px;margin-right:.4rem;vertical-align:-.2em}
 .auth-brand span{color:var(--wd-text)}
 .auth-card{border-radius:18px}
 .video-wrapper{position:relative;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
@@ -79,12 +80,12 @@ body.dark-mode.public-body .navbar{background:rgba(15,23,42,.94)!important}
 .public-body .footer hr{border-color:rgba(255,255,255,.12)}
 .wd-hero{position:relative;overflow:hidden;color:#fff;padding:clamp(64px,8vw,108px) 0 118px;border-radius:0 0 48px 48px;background:radial-gradient(circle at 78% 18%,rgba(167,139,250,.45),transparent 34%),linear-gradient(120deg,#312e81 0%,#4f46e5 52%,#6d28d9 100%)}
 .wd-hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:46px 46px;opacity:.5;mask-image:linear-gradient(to bottom,rgba(0,0,0,.8),transparent);z-index:1;pointer-events:none}
-.wd-hero-with-bg{background:#1e1b4b}
-.wd-hero-with-bg:before{opacity:.16}
+.wd-hero-with-bg{background:#0b1220}
+.wd-hero-with-bg:before{opacity:.06}
 .wd-hero-bg{position:absolute;inset:0;z-index:0;overflow:hidden;border-radius:inherit}
 .wd-hero-slide{position:absolute;inset:0;background-position:center;background-size:cover;opacity:0;transform:scale(1.05);transition:opacity 1.1s ease,transform 8s ease}
 .wd-hero-slide.is-active{opacity:1;transform:scale(1)}
-.wd-hero-overlay{position:absolute;inset:0;z-index:1;background:linear-gradient(110deg,rgba(30,27,75,.95) 0%,rgba(49,46,129,.82) 45%,rgba(79,70,229,.5) 100%);pointer-events:none}
+.wd-hero-overlay{position:absolute;inset:0;z-index:1;background:linear-gradient(110deg,rgba(11,18,32,.62) 0%,rgba(11,18,32,.38) 45%,rgba(11,18,32,.12) 100%);pointer-events:none}
 .wd-hero-container{position:relative;z-index:2}
 .wd-hero-dots{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;z-index:3}
 .wd-hero-dot{width:9px;height:9px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.45);transition:width .25s,background-color .25s}
@@ -202,6 +203,16 @@ body.dark-mode.public-body .navbar{background:rgba(15,23,42,.94)!important}
 .wd-quote-band .wd-kicker{color:#c7d2fe}
 .wd-quote-band h3{font-size:clamp(1.4rem,2.6vw,2rem);font-weight:800;letter-spacing:-.5px;margin-bottom:8px}
 .wd-quote-band p{opacity:.82;margin-bottom:0}
+.wd-opinion-form{padding:clamp(28px,4vw,48px);border:1px solid var(--wd-line);border-radius:24px;background:var(--wd-surface);box-shadow:var(--wd-shadow)}
+.wd-opinion-title{font-size:clamp(1.35rem,2.4vw,1.8rem);font-weight:800;letter-spacing:-.4px;line-height:1.25;margin:0 0 10px;color:var(--wd-ink)}
+.wd-opinion-copy{font-size:.9rem;line-height:1.6;color:var(--wd-body-muted);margin:0}
+.wd-opinion-notice{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:22px;border:1px dashed var(--wd-line);border-radius:16px;background:var(--wd-soft)}
+.wd-opinion-notice>i{font-size:1.8rem;color:var(--wd-primary)}
+.wd-opinion-notice>div{flex:1;min-width:200px}
+.wd-opinion-notice strong{display:block;font-size:.95rem;color:var(--wd-ink)}
+.wd-opinion-notice p{font-size:.85rem;color:var(--wd-body-muted);margin:4px 0 0}
+.wd-opinion-fields .form-label{color:var(--wd-ink)}
+.wd-opinion-fields .form-text{font-size:.75rem}
 .wd-feature{display:flex;gap:16px;height:100%;padding:24px;border:1px solid var(--wd-line);border-radius:18px;background:var(--wd-surface);transition:transform .25s,box-shadow .25s}
 .wd-feature:hover{transform:translateY(-4px);box-shadow:0 16px 32px rgba(15,23,42,.08)}
 .wd-feature-icon{width:50px;height:50px;flex:none;display:grid;place-items:center;border-radius:15px;background:rgba(79,70,229,.1);color:var(--wd-primary);font-size:1.3rem}

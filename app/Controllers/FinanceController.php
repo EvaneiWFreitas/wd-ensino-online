@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\Core\Controller;
 use App\Services\MailService;
 use App\Services\PaymentService;
+use App\Services\SubscriptionService;
 
 final class FinanceController extends Controller
 {
@@ -50,12 +51,23 @@ final class FinanceController extends Controller
 
     public function addPlanToCart(array $params): void
     {
-        $stmt = db()->prepare('SELECT id, nome, preco FROM planos WHERE id = ? AND ativo = 1 LIMIT 1');
+        $stmt = db()->prepare('SELECT id, nome, preco, tipo, periodo_dias FROM planos WHERE id = ? AND ativo = 1 LIMIT 1');
         $stmt->execute([$params['id']]);
         $plan = $stmt->fetch();
         if (!$plan) {
             abort(404);
         }
+
+        if ((string) $plan['tipo'] === 'gratuito' || (float) $plan['preco'] <= 0) {
+            $studentId = $this->studentId();
+            if (!SubscriptionService::activateFree($studentId, (int) $plan['id'])) {
+                flash('danger', 'Não foi possível ativar este plano.');
+                redirect('carrinho');
+            }
+            flash('success', 'Plano gratuito ativado! Bons estudos.');
+            redirect('aluno/cursos');
+        }
+
         $_SESSION['cart']['plano_' . $plan['id']] = ['item_tipo' => 'plano', 'item_id' => (int) $plan['id'], 'nome' => $plan['nome'], 'preco' => (float) $plan['preco']];
         flash('success', 'Plano adicionado ao carrinho.');
         redirect('carrinho');

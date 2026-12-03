@@ -14,6 +14,17 @@ final class NotificationController extends Controller
         $this->view('admin/notifications', ['title' => 'Notificações', 'notificacoes' => $rows, 'usuarios' => $users], 'dashboard');
     }
 
+    public function show(array $params): void
+    {
+        $stmt = db()->prepare('SELECT n.*, u.nome AS destinatario, u.email AS destinatario_email FROM notificacoes n LEFT JOIN usuarios u ON u.id = n.usuario_id WHERE n.id = ? LIMIT 1');
+        $stmt->execute([(int) $params['id']]);
+        $notificacao = $stmt->fetch();
+        if (!$notificacao) {
+            abort(404, 'Notificação não encontrada.');
+        }
+        $this->view('admin/notification-show', ['title' => 'Notificação', 'notificacao' => $notificacao], 'dashboard');
+    }
+
     public function store(): void
     {
         $titulo = trim((string) input('titulo'));
@@ -35,9 +46,29 @@ final class NotificationController extends Controller
         redirect('admin/notificacoes');
     }
 
+    public function markAsRead(array $params): void
+    {
+        $stmt = db()->prepare('UPDATE notificacoes SET lida = 1 WHERE id = ?');
+        $stmt->execute([(int) $params['id']]);
+        if ($stmt->rowCount() > 0) {
+            logActivity('Notificação marcada como lida', 'notificacoes', ['id' => (int) $params['id']]);
+            flash('success', 'Notificação marcada como lida.');
+        } else {
+            flash('warning', 'Notificação não encontrada ou já lida.');
+        }
+        redirect('admin/notificacoes');
+    }
+
     public function delete(array $params): void
     {
-        db()->prepare('DELETE FROM notificacoes WHERE id = ?')->execute([$params['id']]);
+        $stmt = db()->prepare('DELETE FROM notificacoes WHERE id = ?');
+        $stmt->execute([(int) $params['id']]);
+        if ($stmt->rowCount() > 0) {
+            logActivity('Notificação excluída', 'notificacoes', ['id' => (int) $params['id']]);
+            flash('success', 'Notificação excluída.');
+        } else {
+            flash('warning', 'Notificação não encontrada.');
+        }
         redirect('admin/notificacoes');
     }
 }

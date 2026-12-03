@@ -557,8 +557,11 @@ CREATE TABLE avaliacoes_cursos (
     curso_id INT UNSIGNED NOT NULL,
     nota TINYINT UNSIGNED NOT NULL,
     comentario TEXT NULL,
+    status ENUM('pendente','aprovado','rejeitado') NOT NULL DEFAULT 'aprovado',
+    moderado_em DATETIME NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_avaliacao_curso (aluno_id, curso_id),
+    INDEX idx_avaliacoes_status (status),
     CONSTRAINT fk_avcursos_aluno FOREIGN KEY (aluno_id) REFERENCES alunos(id) ON DELETE CASCADE,
     CONSTRAINT fk_avcursos_curso FOREIGN KEY (curso_id) REFERENCES cursos(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

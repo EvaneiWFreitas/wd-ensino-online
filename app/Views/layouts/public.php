@@ -16,7 +16,7 @@ if (isAuthenticated()) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="<?= e($seo_descricao ?? 'Plataforma de ensino online W&D — cursos digitais, videoaulas e certificados.') ?>">
+<meta name="description" content="<?= e($seo_descricao ?? 'Plataforma de ensino online ' . $institution . ' — cursos digitais, videoaulas e certificados.') ?>">
 <title><?php $pageTitle = $title ?? $institution; echo e($pageTitle . ($pageTitle === $institution ? '' : ' — ' . $institution)); ?></title>
 <?php if ($favicon !== ''): ?><link rel="icon" href="<?= e(asset($favicon)) ?>"><?php endif; ?>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -26,8 +26,9 @@ if (isAuthenticated()) {
 <body class="public-body">
 <nav class="navbar navbar-expand-lg navbar-light bg-white sticky-top shadow-sm">
   <div class="container">
-    <a class="navbar-brand fw-bold" href="<?= e(url('')) ?>">
-      <?php if ($logo !== ''): ?><img src="<?= e(asset($logo)) ?>" alt="Logo" height="36"><?php else: ?><i class="bi bi-mortarboard-fill text-primary"></i> W&amp;D <span class="text-primary">Ensino</span><?php endif; ?>
+    <a class="navbar-brand fw-bold d-inline-flex align-items-center gap-2" href="<?= e(url('')) ?>">
+      <?php if ($logo !== ''): ?><img src="<?= e(asset($logo)) ?>" alt="Logo" height="36"><?php else: ?><i class="bi bi-mortarboard-fill text-primary"></i><?php endif; ?>
+      <span><?= e($institution) ?></span>
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPublico" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="menuPublico">

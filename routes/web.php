@@ -5,6 +5,7 @@ use App\Controllers\AdminController;
 use App\Controllers\AssessmentController;
 use App\Controllers\AuthController;
 use App\Controllers\CertificateController;
+use App\Controllers\CommentController;
 use App\Controllers\CourseController;
 use App\Controllers\EnrollmentController;
 use App\Controllers\FinanceController;
@@ -131,10 +132,14 @@ $router->post('/admin/avaliacoes/{id}/questoes/{qid}/excluir', [AssessmentContro
 $router->get('/admin/avaliacoes/resultados', [AssessmentController::class, 'adminResults'], $adminMw);
 $router->get('/admin/certificados', [CertificateController::class, 'adminIndex'], $adminMw);
 $router->post('/admin/certificados/{id}/invalidar', [CertificateController::class, 'invalidate'], $adminMw);
+$router->get('/admin/comentarios', [CommentController::class, 'adminIndex'], $adminMw);
+$router->post('/admin/comentarios/{type}/{id}/moderar', [CommentController::class, 'moderate'], $adminMw);
 
 /* ---------------- Admin: notificações e relatórios ---------------- */
 $router->get('/admin/notificacoes', [NotificationController::class, 'index'], $adminMw);
+$router->get('/admin/notificacoes/{id}', [NotificationController::class, 'show'], $adminMw);
 $router->post('/admin/notificacoes', [NotificationController::class, 'store'], $adminMw);
+$router->post('/admin/notificacoes/{id}/ler', [NotificationController::class, 'markAsRead'], $adminMw);
 $router->post('/admin/notificacoes/{id}/excluir', [NotificationController::class, 'delete'], $adminMw);
 $router->get('/admin/relatorios', [ReportController::class, 'index'], $financeMw);
 $router->get('/admin/relatorios/exportar/{format}', [ReportController::class, 'export'], $financeMw);

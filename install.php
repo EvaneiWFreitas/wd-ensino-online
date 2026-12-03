@@ -96,7 +96,7 @@ if (is_file($lock)) {
                 'aulas.gerenciar', 'categorias.gerenciar', 'matriculas.gerenciar', 'financeiro.gerenciar',
                 'pagamentos.gerenciar', 'assinaturas.gerenciar', 'certificados.gerenciar', 'avaliacoes.gerenciar',
                 'cupons.gerenciar', 'banners.gerenciar', 'paginas.gerenciar', 'menus.gerenciar',
-                'depoimentos.gerenciar', 'faqs.gerenciar', 'configuracoes.gerenciar', 'logs.visualizar',
+                'depoimentos.gerenciar', 'comentarios.moderar', 'faqs.gerenciar', 'configuracoes.gerenciar', 'logs.visualizar',
                 'backup.gerenciar', 'relatorios.visualizar', 'notificacoes.enviar', 'licencas.gerenciar',
             ];
             $permissionIds = [];

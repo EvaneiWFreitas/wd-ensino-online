@@ -31,6 +31,7 @@ $menus = [
         ['admin/banners', 'bi-image', 'Banners'],
         ['admin/fundos', 'bi-images', 'Imagens de fundo'],
         ['admin/depoimentos', 'bi-chat-quote', 'Depoimentos'],
+        ['admin/comentarios', 'bi-chat-left-text', 'Moderação de comentários'],
         ['admin/faqs', 'bi-question-circle', 'FAQ'],
         ['admin/paginas', 'bi-file-text', 'Páginas'],
         ['admin/menus', 'bi-list', 'Menus do sistema'],
@@ -97,7 +98,7 @@ try {
       <img src="<?= e(asset($logo)) ?>" alt="<?= e($institution) ?>">
     <?php else: ?>
       <?php if ($siteIcon !== ''): ?><img src="<?= e(asset($siteIcon)) ?>" alt=""><?php else: ?><i class="bi bi-mortarboard-fill"></i><?php endif; ?>
-      <span>W&amp;D <small>ERP</small></span>
+      <span><?= e($institution) ?></span>
     <?php endif; ?>
   </a>
   <div class="sidebar-label">MENU PRINCIPAL</div>

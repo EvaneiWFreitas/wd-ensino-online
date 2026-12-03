@@ -56,6 +56,39 @@ $courseSection = static function (string $sectionId, string $kicker, string $hea
 $email = (string) setting('instituicao_email', '');
 $telefone = (string) setting('instituicao_telefone', '');
 $endereco = (string) setting('instituicao_endereco', '');
+$historias = [];
+foreach ($opinioes ?? [] as $op) {
+    $historias[] = [
+        'nome' => $op['nome'],
+        'mensagem' => $op['mensagem'],
+        'nota' => $op['nota'],
+        'foto' => $op['foto'] ?? '',
+        'cargo' => 'Aluno · ' . ($op['curso'] ?? 'Curso'),
+        'data' => (string) ($op['created_at'] ?? ''),
+    ];
+}
+foreach ($comentariosAprovados ?? [] as $comentario) {
+    $historias[] = [
+        'nome' => $comentario['nome'],
+        'mensagem' => $comentario['mensagem'],
+        'nota' => 5,
+        'foto' => $comentario['foto'] ?? '',
+        'cargo' => 'Aluno · ' . ($comentario['curso'] ?? 'Curso'),
+        'data' => (string) ($comentario['created_at'] ?? ''),
+    ];
+}
+foreach ($depoimentos ?? [] as $dep) {
+    $historias[] = [
+        'nome' => $dep['nome'],
+        'mensagem' => $dep['mensagem'],
+        'nota' => $dep['nota'],
+        'foto' => $dep['foto'] ?? '',
+        'cargo' => $dep['cargo'] ?: 'Aluno',
+        'data' => '',
+    ];
+}
+usort($historias, static fn(array $a, array $b): int => strcmp($b['data'], $a['data']));
+$historias = array_slice($historias, 0, 9);
 $heroBackgrounds = array_values(array_filter($fundosHero ?? [], static fn($fundo) => !empty($fundo['imagem'])));
 if (!$heroBackgrounds) {
     $heroBackgrounds = array_values(array_filter($banners ?? [], static fn($item) => !empty($item['imagem'])));
@@ -201,16 +234,16 @@ if (!empty($gratuitos)) {
         <p class="wd-section-sub">A motivação que move cada nova conquista.</p>
       </div>
     </div>
-    <?php if ($depoimentos ?? []): ?>
+    <?php if ($historias): ?>
       <div class="row g-4">
-        <?php foreach ($depoimentos ?? [] as $dep): ?>
+        <?php foreach ($historias as $historia): ?>
           <div class="col-md-6 col-lg-4">
             <figure class="wd-testimonial">
-              <div class="wd-stars"><?= str_repeat('<i class="bi bi-star-fill"></i>', (int) $dep['nota']) ?></div>
-              <blockquote>“<?= e($dep['mensagem']) ?>”</blockquote>
+              <div class="wd-stars"><?= str_repeat('<i class="bi bi-star-fill"></i>', max(0, min(5, (int) $historia['nota']))) ?></div>
+              <blockquote>“<?= e($historia['mensagem']) ?>”</blockquote>
               <figcaption>
-                <img src="<?= e(!empty($dep['foto']) ? asset($dep['foto']) : asset('img/avatar.svg')) ?>" alt="" loading="lazy">
-                <span><strong><?= e($dep['nome']) ?></strong><small><?= e($dep['cargo'] ?? 'Aluno') ?></small></span>
+                <img src="<?= e(!empty($historia['foto']) ? asset($historia['foto']) : asset('img/avatar.svg')) ?>" alt="" loading="lazy">
+                <span><strong><?= e($historia['nome']) ?></strong><small><?= e($historia['cargo']) ?></small></span>
               </figcaption>
             </figure>
           </div>
@@ -223,6 +256,61 @@ if (!empty($gratuitos)) {
         <a class="wd-btn-light" href="<?= e(url('registrar')) ?>">Criar minha conta <i class="bi bi-arrow-right"></i></a>
       </div>
     <?php endif; ?>
+
+    <div class="wd-opinion-form mt-5">
+      <div class="row g-4 align-items-center">
+        <div class="col-lg-4">
+          <span class="wd-kicker">Compartilhe sua experiência</span>
+          <h3 class="wd-opinion-title">Seu relato pode inspirar outra conquista.</h3>
+          <p class="wd-opinion-copy">Conte o que você aprendeu e como foi sua jornada. As opiniões são publicadas após análise da equipe.</p>
+        </div>
+        <div class="col-lg-8">
+          <?php if (!isAuthenticated()): ?>
+            <div class="wd-opinion-notice">
+              <i class="bi bi-person-lock"></i>
+              <div><strong>Entre para compartilhar sua opinião.</strong><p>Somente alunos matriculados podem avaliar os cursos.</p></div>
+              <a class="btn btn-primary wd-btn" href="<?= e(url('login')) ?>">Entrar <i class="bi bi-arrow-right"></i></a>
+            </div>
+          <?php elseif (!hasRole('aluno')): ?>
+            <div class="wd-opinion-notice">
+              <i class="bi bi-mortarboard"></i>
+              <div><strong>Espaço reservado para alunos.</strong><p>Entre com uma conta de aluno para opinar sobre os cursos.</p></div>
+            </div>
+          <?php elseif (!$meusCursos): ?>
+            <div class="wd-opinion-notice">
+              <i class="bi bi-journal-plus"></i>
+              <div><strong>Você ainda não tem cursos matriculados.</strong><p>Escolha um curso para começar e depois compartilhe sua experiência.</p></div>
+              <a class="btn btn-primary wd-btn" href="<?= e(url('buscar')) ?>">Ver cursos <i class="bi bi-arrow-right"></i></a>
+            </div>
+          <?php else: ?>
+            <form class="wd-opinion-fields" method="post" action="<?= e(url('aluno/avaliar')) ?>"><?= csrf_field() ?>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label" for="opiniao-curso">Curso</label>
+                  <select class="form-select" id="opiniao-curso" name="curso_id" required>
+                    <?php foreach ($meusCursos as $curso): ?>
+                      <option value="<?= (int) $curso['id'] ?>"><?= e($curso['nome']) ?></option>
+                    <?php endforeach; ?>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label" for="opiniao-nota">Sua nota</label>
+                  <select class="form-select" id="opiniao-nota" name="nota">
+                    <?php for ($n = 5; $n >= 1; $n--): ?><option value="<?= $n ?>"><?= $n ?>/5</option><?php endfor; ?>
+                  </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end"><button class="btn btn-primary wd-btn w-100" type="submit"><i class="bi bi-send me-2"></i> Enviar opinião</button></div>
+                <div class="col-12">
+                  <label class="form-label" for="opiniao-mensagem">O que você diz sobre este curso?</label>
+                  <textarea class="form-control" id="opiniao-mensagem" name="comentario" rows="3" minlength="10" maxlength="1000" placeholder="Conte o que aprendeu, o que gostou e como esse curso ajudou você..." required></textarea>
+                  <div class="form-text">Sua opinião ficará visível no site somente após aprovação.</div>
+                </div>
+              </div>
+            </form>
+          <?php endif; ?>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -230,7 +318,7 @@ if (!empty($gratuitos)) {
   <div class="container">
     <div class="wd-section-head wd-section-head-center">
       <div>
-        <span class="wd-kicker">Por que escolher a W&D</span>
+        <span class="wd-kicker">Por que escolher a <?= e($title ?? 'W&D Ensino Online') ?></span>
         <h2 class="wd-section-title">Tudo o que você precisa para evoluir</h2>
         <p class="wd-section-sub">Uma experiência de aprendizado simples, completa e feita para você.</p>
       </div>
@@ -274,8 +362,16 @@ if (!empty($gratuitos)) {
             </ul>
             <?php if ($plan['tipo'] === 'personalizado'): ?>
               <a class="wd-btn-plan" href="#contato">Falar com a equipe <i class="bi bi-arrow-right"></i></a>
+            <?php elseif ((float) $plan['preco'] <= 0): ?>
+              <?php if (!isAuthenticated()): ?>
+                <a class="wd-btn-plan" href="<?= e(url('registrar?plano_id=' . $plan['id'])) ?>">Começar grátis <i class="bi bi-arrow-right"></i></a>
+              <?php elseif (!hasRole('aluno')): ?>
+                <a class="wd-btn-plan" href="<?= e(url('#gratuitos')) ?>">Ver cursos gratuitos <i class="bi bi-arrow-right"></i></a>
+              <?php else: ?>
+                <form method="post" action="<?= e(url('carrinho/adicionar-plano/' . $plan['id'])) ?>"><?= csrf_field() ?><button class="wd-btn-plan">Começar grátis <i class="bi bi-arrow-right"></i></button></form>
+              <?php endif; ?>
             <?php else: ?>
-              <form method="post" action="<?= e(url('carrinho/adicionar-plano/' . $plan['id'])) ?>"><?= csrf_field() ?><button class="wd-btn-plan" <?= $plan['preco'] <= 0 ? 'disabled' : '' ?>><?= $plan['preco'] <= 0 ? 'Indisponível' : 'Assinar plano' ?> <i class="bi bi-arrow-right"></i></button></form>
+              <form method="post" action="<?= e(url('carrinho/adicionar-plano/' . $plan['id'])) ?>"><?= csrf_field() ?><button class="wd-btn-plan">Assinar plano <i class="bi bi-arrow-right"></i></button></form>
             <?php endif; ?>
           </div>
         </div>

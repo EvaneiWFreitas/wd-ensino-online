@@ -623,18 +623,32 @@ final class AdminController extends Controller
         foreach (['site_logo', 'site_favicon', 'site_icon'] as $key) {
             $identity[$key] = (string) setting($key, '');
         }
+        $siteName = (string) setting('instituicao_nome', 'W&D Ensino Online');
         $menus = db()->query('SELECT * FROM menus ORDER BY local, ordem, id')->fetchAll();
-        $this->view('admin/appearance', ['title' => 'Identidade do sistema', 'identity' => $identity, 'menus' => $menus], 'dashboard');
+        $this->view('admin/appearance', ['title' => 'Identidade do sistema', 'identity' => $identity, 'siteName' => $siteName, 'menus' => $menus], 'dashboard');
     }
 
     public function appearanceSave(): void
     {
+        $changed = [];
+        $siteName = input('site_name');
+        if ($siteName !== null) {
+            $siteName = trim((string) $siteName);
+            if ($siteName === '') {
+                flash('danger', 'Informe o nome do sistema.');
+                redirect('admin/identidade');
+                return;
+            }
+            if ($siteName !== (string) setting('instituicao_nome', '')) {
+                setSetting('instituicao_nome', $siteName, 'geral');
+                $changed[] = 'instituicao_nome';
+            }
+        }
         $fields = [
             'site_logo' => ['dir' => UPLOAD_PATH . '/brand', 'allowed' => ['jpg', 'jpeg', 'png', 'webp'], 'label' => 'Logo do sistema', 'types' => 'JPG, PNG ou WEBP'],
             'site_favicon' => ['dir' => UPLOAD_PATH . '/brand', 'allowed' => ['ico', 'png', 'jpg', 'jpeg', 'webp'], 'label' => 'Favicon', 'types' => 'ICO, JPG, PNG ou WEBP'],
             'site_icon' => ['dir' => UPLOAD_PATH . '/brand', 'allowed' => ['jpg', 'jpeg', 'png', 'webp'], 'label' => 'Ícone do painel', 'types' => 'JPG, PNG ou WEBP'],
         ];
-        $changed = [];
         foreach ($fields as $key => $config) {
             if (!empty($_POST['remover_' . $key])) {
                 deleteUpload((string) setting($key, ''));

@@ -8,9 +8,28 @@ $identityCards = [
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
     <h4 class="fw-bold mb-1"><i class="bi bi-palette text-primary"></i> Identidade do sistema</h4>
-    <p class="text-muted small mb-0">Gerencie logo, ícones e os menus exibidos no site público.</p>
+    <p class="text-muted small mb-0">Gerencie o nome, logo, ícones e os menus exibidos no site público.</p>
   </div>
   <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('')) ?>" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Ver site</a>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header fw-bold"><i class="bi bi-fonts"></i> Nome do sistema</div>
+  <div class="card-body">
+    <p class="text-muted small">Exibido no cabeçalho da página principal, no painel e nos documentos do sistema.</p>
+    <form method="post" action="<?= e(url('admin/identidade')) ?>">
+      <?= csrf_field() ?>
+      <div class="row g-2 align-items-end">
+        <div class="col-md-9">
+          <label class="form-label small fw-semibold" for="site-name">Nome exibido</label>
+          <input class="form-control" id="site-name" name="site_name" value="<?= e($siteName) ?>" maxlength="120" placeholder="Ex.: W&D Ensino Online" required>
+        </div>
+        <div class="col-md-3">
+          <button class="btn btn-primary w-100"><i class="bi bi-check2"></i> Salvar nome</button>
+        </div>
+      </div>
+    </form>
+  </div>
 </div>
 
 <div class="row g-3 mb-4">

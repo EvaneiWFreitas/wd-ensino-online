@@ -47,14 +47,19 @@ $img = !empty($curso['imagem']) ? asset($curso['imagem']) : asset('img/course-pl
         <?php if ($curso['certificado']): ?><p class="small text-muted"><i class="bi bi-award"></i> Certificado disponível</p><?php endif; ?>
         <?php if (!empty($matriculado)): ?>
           <a class="btn btn-success w-100" href="<?= e(url($primeiraAulaId ? 'aluno/aula/' . $primeiraAulaId : 'aluno/cursos')) ?>"><i class="bi bi-play-circle"></i> Acessar curso</a>
-        <?php elseif (isAuthenticated()): ?>
+        <?php elseif (hasRole('aluno')): ?>
           <?php if ($curso['gratuito']): ?>
             <form method="post" action="<?= e(url('aluno/matricular/' . $curso['id'])) ?>"><?= csrf_field() ?><button class="btn btn-primary w-100">Matricular-se gratuitamente</button></form>
           <?php else: ?>
             <form method="post" action="<?= e(url('carrinho/adicionar/' . $curso['id'])) ?>"><?= csrf_field() ?><button class="btn btn-primary w-100"><i class="bi bi-cart-plus"></i> Adicionar ao carrinho</button></form>
           <?php endif; ?>
+        <?php elseif (isAuthenticated()): ?>
+          <div class="alert alert-info small mb-2"><i class="bi bi-info-circle"></i> A matrícula em cursos é exclusiva para contas de aluno.</div>
+          <a class="btn btn-outline-secondary w-100" href="<?= e(url(hasRole('professor') ? 'professor' : (hasRole('proprietario') ? 'proprietario' : 'admin'))) ?>">Ir para o painel</a>
         <?php else: ?>
-          <a class="btn btn-primary w-100" href="<?= e(url('login')) ?>">Entre para se matricular</a>
+          <a class="btn btn-primary w-100" href="<?= e(url('registrar?curso_id=' . $curso['id'])) ?>"><i class="bi bi-person-plus"></i> <?= $curso['gratuito'] ? 'Matricular-se como aluno' : 'Criar conta para se matricular' ?></a>
+          <a class="btn btn-outline-secondary w-100 mt-2" href="<?= e(url('login?curso_id=' . $curso['id'])) ?>">Já tenho conta</a>
+          <small class="text-muted d-block text-center mt-2">Crie sua conta de aluno gratuitamente.</small>
         <?php endif; ?>
         <a class="btn btn-outline-secondary w-100 mt-2" href="<?= e(url('certificado/verificar')) ?>">Validar certificado</a>
         <?php if ($curso['professor_nome']): ?><hr><div class="text-center"><img src="<?= e(!empty($curso['professor_foto']) ? asset($curso['professor_foto']) : asset('img/avatar.svg')) ?>" class="rounded-circle" width="56" height="56" alt=""><div class="fw-bold small mt-2"><?= e($curso['professor_nome']) ?></div><small class="text-muted"><?= e(mb_strimwidth((string) $curso['professor_bio'], 0, 90, '...')) ?></small></div><?php endif; ?>

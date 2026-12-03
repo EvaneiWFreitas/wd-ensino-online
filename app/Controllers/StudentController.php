@@ -339,12 +339,25 @@ final class StudentController extends Controller
 
     public function reviewStore(): void
     {
+        $cursoId = (int) input('curso_id');
         $nota = max(1, min(5, (int) input('nota', 5)));
         $comentario = trim((string) input('comentario'));
-        $stmt = db()->prepare('INSERT INTO avaliacoes_cursos (aluno_id, curso_id, nota, comentario, created_at) VALUES (?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE nota = VALUES(nota), comentario = VALUES(comentario), created_at = NOW()');
-        $stmt->execute([$this->studentId, (int) input('curso_id'), $nota, $comentario ?: null]);
-        flash('success', 'Avaliação registrada.');
-        redirect($_SERVER['HTTP_REFERER'] ?? 'aluno/cursos');
+        $voltar = $_SERVER['HTTP_REFERER'] ?? 'aluno/cursos';
+
+        if ($cursoId <= 0 || !(new EnrollmentModel())->active($this->studentId, $cursoId)) {
+            flash('danger', 'Você precisa estar matriculado neste curso para opinar.');
+            redirect($voltar);
+        }
+        if ($comentario !== '' && mb_strlen($comentario) < 10) {
+            flash('danger', 'Escreva uma opinião com pelo menos 10 caracteres.');
+            redirect($voltar);
+        }
+
+        $status = $comentario === '' ? 'aprovado' : 'pendente';
+        $stmt = db()->prepare('INSERT INTO avaliacoes_cursos (aluno_id, curso_id, nota, comentario, status, created_at) VALUES (?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE nota = VALUES(nota), comentario = VALUES(comentario), status = VALUES(status), created_at = NOW(), moderado_em = NULL');
+        $stmt->execute([$this->studentId, $cursoId, $nota, $comentario !== '' ? $comentario : null, $status]);
+        flash('success', $comentario === '' ? 'Avaliação registrada.' : 'Opinião enviada. Ela será publicada após aprovação.');
+        redirect($voltar);
     }
 
     public function commentStore(): void
